@@ -1,0 +1,123 @@
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+}
+
+body {
+  font-family: Arial, Helvetica, sans-serif;
+  background: #111111;
+  color: #f5f5f5;
+}
+
+.app {
+  min-height: 100%;
+}
+
+.app h1 {
+  margin: 16px;
+  font-size: 28px;
+  font-weight: 600;
+}
+
+.camera-preview {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  width: 220px;
+  height: 165px;
+  object-fit: cover;
+  background: #000000;
+  border: 2px solid #ffffff;
+  border-radius: 8px;
+  transform: scaleX(-1);
+  z-index: 2;
+}
+
+.pointer {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: red;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.debug-panel {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  min-width: 240px;
+  max-width: 320px;
+  padding: 12px 16px;
+  background: rgba(0, 0, 0, 0.75);
+  border: 1px solid #444444;
+  border-radius: 8px;
+  z-index: 2;
+}
+
+.debug-panel p {
+  margin: 4px 0;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.camera-row {
+  margin: 4px 0 8px;
+  font-size: 15px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.camera-label {
+  font-weight: 600;
+  color: #aaa;
+}
+
+.camera-value {
+  color: #4ade80;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.camera-select {
+  background: #222;
+  color: #4ade80;
+  border: 1px solid #555;
+  border-radius: 4px;
+  padding: 3px 6px;
+  font-size: 13px;
+  max-width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.error-banner {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  max-width: 420px;
+  margin: 0;
+  padding: 16px 20px;
+  background: #7f1d1d;
+  border: 2px solid #fecaca;
+  border-radius: 8px;
+  font-size: 18px;
+  line-height: 1.4;
+  z-index: 4;
+}
