@@ -5,7 +5,7 @@ describe("defaults", () => {
   it("provides the expected default settings fields", () => {
     expect(DEFAULT_SETTINGS).toEqual({
       centerYaw: 0,
-      centerPitch: 0,
+      centerPitch: -0.35,
       rangeYaw: 0.3,
       rangePitch: 0.3,
       alpha: 0.25,

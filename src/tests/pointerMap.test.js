@@ -33,9 +33,9 @@ describe("mapToScreen", () => {
     const settings = { ...DEFAULT_SETTINGS, alpha: 0.25, deadZone: 0 };
     const prev = { x: 500, y: 400 };
 
-    // yaw = 0.3 -> targetX = 1000; pitch = 0 -> targetY = 400
+    // yaw = 0.3 -> targetX = 1000; pitch = centerPitch -> targetY = 400
     const result = mapToScreen(
-      { yaw: 0.3, pitch: 0 },
+      { yaw: 0.3, pitch: settings.centerPitch },
       prev,
       settings,
       width,
@@ -49,9 +49,9 @@ describe("mapToScreen", () => {
     const settings = { ...DEFAULT_SETTINGS, alpha: 1, deadZone: 5 };
     const prev = { x: 500, y: 400 };
 
-    // Small yaw shift: 0.001 / 0.3 * 500 = 1.67 px (< 5 px)
+    // Small yaw/pitch shift around center: < 5 px on both axes
     const held = mapToScreen(
-      { yaw: 0.001, pitch: -0.001 },
+      { yaw: settings.centerYaw + 0.001, pitch: settings.centerPitch - 0.001 },
       prev,
       settings,
       width,

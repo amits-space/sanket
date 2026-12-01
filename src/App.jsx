@@ -10,6 +10,8 @@ export default function App() {
   const pointerRef = useRef(null);
   const streamRef = useRef(null);
   const lastBrightnessRef = useRef(null);
+  const latestPoseRef = useRef({ yaw: 0, pitch: DEFAULT_SETTINGS.centerPitch });
+  const settingsRef = useRef(DEFAULT_SETTINGS);
   const [error, setError] = useState("");
   const [cameraName, setCameraName] = useState("Front camera");
   const [cameras, setCameras] = useState([]);
@@ -36,6 +38,10 @@ export default function App() {
       if (pointer) {
         pointer.style.left = sample.x + "px";
         pointer.style.top = sample.y + "px";
+      }
+
+      if (sample.confidence > 0) {
+        latestPoseRef.current = { yaw: sample.yaw, pitch: sample.pitch };
       }
 
       if (sample.brightness !== null && sample.brightness !== undefined) {
@@ -84,6 +90,19 @@ export default function App() {
     };
   }, []);
 
+  // Re-centers the pointer so the current head position maps to the center of the screen.
+  const handleCenterPointer = () => {
+    const nextSettings = {
+      ...settingsRef.current,
+      centerYaw: latestPoseRef.current.yaw,
+      centerPitch: latestPoseRef.current.pitch,
+    };
+    settingsRef.current = nextSettings;
+    if (streamRef.current?.setSettings) {
+      streamRef.current.setSettings(nextSettings);
+    }
+  };
+
   const handleCameraChange = async (e) => {
     const newDeviceId = e.target.value;
     setSelectedDeviceId(newDeviceId);
@@ -103,6 +122,13 @@ export default function App() {
   return (
     <main className="app">
       <h1>Sanket</h1>
+      <button
+        type="button"
+        className="center-button"
+        onClick={handleCenterPointer}
+      >
+        Center pointer
+      </button>
       <video
         ref={videoRef}
         className="camera-preview"
