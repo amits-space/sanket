@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import Pointer from "./components/Pointer.jsx";
 import DebugPanel from "./components/DebugPanel.jsx";
+import { DEFAULT_SETTINGS } from "./settings/defaults.js";
 import { createPointerStream } from "./tracking/pointerStream.js";
 
 // Puts the camera preview, the red pointer, and the debug numbers on the page.
@@ -8,8 +9,9 @@ export default function App() {
   const videoRef = useRef(null);
   const pointerRef = useRef(null);
   const streamRef = useRef(null);
+  const lastBrightnessRef = useRef(null);
   const [error, setError] = useState("");
-  const [cameraName, setCameraName] = useState("Integrated Camera");
+  const [cameraName, setCameraName] = useState("Front camera");
   const [cameras, setCameras] = useState([]);
   const [selectedDeviceId, setSelectedDeviceId] = useState("");
   const [debug, setDebug] = useState({
@@ -18,8 +20,9 @@ export default function App() {
     x: 0,
     y: 0,
     confidence: 0,
+    brightness: null,
     fps: 0,
-    status: "Camera on",
+    status: "Starting camera...",
   });
 
   useEffect(() => {
@@ -33,6 +36,10 @@ export default function App() {
       if (pointer) {
         pointer.style.left = sample.x + "px";
         pointer.style.top = sample.y + "px";
+      }
+
+      if (sample.brightness !== null && sample.brightness !== undefined) {
+        lastBrightnessRef.current = sample.brightness;
       }
 
       frameTimes.push(sample.timestamp);
@@ -52,13 +59,14 @@ export default function App() {
         x: sample.x,
         y: sample.y,
         confidence: sample.confidence,
+        brightness: lastBrightnessRef.current,
         fps: frameTimes.length,
         status: sample.confidence > 0 ? "Face detected" : "No face detected",
       });
     }
 
     const stop = createPointerStream(video, onFrame, {
-      preferredCamera: "Integrated Camera",
+      settings: DEFAULT_SETTINGS,
       onCameraReady: ({ activeDevice, devices, cameraName }) => {
         if (cameraName) setCameraName(cameraName);
         if (activeDevice?.deviceId) setSelectedDeviceId(activeDevice.deviceId);
@@ -103,6 +111,9 @@ export default function App() {
         playsInline
       />
       {error ? <p className="error-banner">{error}</p> : null}
+      {!error && debug.status === "No face detected" ? (
+        <p className="status-banner">No face detected</p>
+      ) : null}
       <Pointer ref={pointerRef} />
       <DebugPanel
         yaw={debug.yaw}
@@ -110,6 +121,7 @@ export default function App() {
         x={debug.x}
         y={debug.y}
         confidence={debug.confidence}
+        brightness={debug.brightness}
         fps={debug.fps}
         status={debug.status}
         cameraName={cameraName}

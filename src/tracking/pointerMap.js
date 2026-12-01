@@ -1,21 +1,8 @@
-// Comfortable head-turn range. Values outside this are clamped to the screen edge.
-export const YAW_MIN = -0.3;
-export const YAW_MAX = 0.3;
-export const PITCH_MIN = -0.3;
-export const PITCH_MAX = 0.3;
-
-// How quickly the pointer chases the new target. Lower is smoother, higher is snappier.
-export const SMOOTHING_ALPHA = 0.25;
+import { DEFAULT_SETTINGS } from "../settings/defaults.js";
 
 // Keeps a number inside a min and max.
 function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value));
-}
-
-// Converts a value inside a range into a 0-to-1 number.
-function rangeToUnit(value, min, max) {
-  const clamped = clamp(value, min, max);
-  return (clamped - min) / (max - min);
 }
 
 // Blends the new position with the previous one so the pointer does not jump.
@@ -23,17 +10,41 @@ function smoothValue(previous, current, alpha) {
   return previous * (1 - alpha) + current * alpha;
 }
 
-// Converts yaw and pitch into a smoothed pixel position on the screen.
-export function mapToScreen(pose, previousPointer, screenWidth, screenHeight) {
-  const xUnit = rangeToUnit(pose.yaw, YAW_MIN, YAW_MAX);
-  const yUnit = rangeToUnit(pose.pitch, PITCH_MIN, PITCH_MAX);
+// Converts yaw and pitch into a smoothed pixel position on the screen using settings.
+export function mapToScreen(
+  pose,
+  previousPointer,
+  settings,
+  screenWidth,
+  screenHeight
+) {
+  const activeSettings = settings || DEFAULT_SETTINGS;
+  const centerYaw = activeSettings.centerYaw ?? DEFAULT_SETTINGS.centerYaw;
+  const centerPitch = activeSettings.centerPitch ?? DEFAULT_SETTINGS.centerPitch;
+  const rangeYaw = Math.max(0.001, activeSettings.rangeYaw ?? DEFAULT_SETTINGS.rangeYaw);
+  const rangePitch = Math.max(0.001, activeSettings.rangePitch ?? DEFAULT_SETTINGS.rangePitch);
+  const alpha = clamp(activeSettings.alpha ?? DEFAULT_SETTINGS.alpha, 0, 1);
+  const deadZone = Math.max(0, activeSettings.deadZone ?? DEFAULT_SETTINGS.deadZone);
 
+  const normalizedX = clamp((pose.yaw - centerYaw) / rangeYaw, -1, 1);
+  const normalizedY = clamp((pose.pitch - centerPitch) / rangePitch, -1, 1);
+
+  const targetX = ((normalizedX + 1) / 2) * screenWidth;
   // Screen y grows downward, so a positive pitch (looking up) maps toward the top.
-  const targetX = xUnit * screenWidth;
-  const targetY = (1 - yUnit) * screenHeight;
+  const targetY = ((1 - normalizedY) / 2) * screenHeight;
 
-  return {
-    x: smoothValue(previousPointer.x, targetX, SMOOTHING_ALPHA),
-    y: smoothValue(previousPointer.y, targetY, SMOOTHING_ALPHA),
-  };
+  const prevX = previousPointer ? previousPointer.x : screenWidth / 2;
+  const prevY = previousPointer ? previousPointer.y : screenHeight / 2;
+
+  const smoothedX = smoothValue(prevX, targetX, alpha);
+  const smoothedY = smoothValue(prevY, targetY, alpha);
+
+  if (
+    Math.abs(smoothedX - prevX) < deadZone &&
+    Math.abs(smoothedY - prevY) < deadZone
+  ) {
+    return { x: prevX, y: prevY };
+  }
+
+  return { x: smoothedX, y: smoothedY };
 }

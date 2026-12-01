@@ -1,6 +1,10 @@
+import { DEFAULT_SETTINGS } from "../settings/defaults.js";
 import { detectFaceLandmarks, loadFaceLandmarker } from "./faceTracker.js";
 import { computeHeadPose } from "./headPose.js";
+import { createBrightnessSampler } from "./lighting.js";
 import { mapToScreen } from "./pointerMap.js";
+
+const BRIGHTNESS_INTERVAL_MS = 1000;
 
 // Turns a camera or model failure into a short message for the page.
 function cameraErrorMessage(error) {
@@ -22,120 +26,84 @@ function cameraErrorMessage(error) {
   return "The camera could not be started.";
 }
 
-// Finds a video device matching the target name, avoiding IR cameras when looking for standard camera.
+// Finds a video device matching the user-chosen name.
 function findCameraDevice(devices, preferredName) {
-  if (!devices || devices.length === 0) return null;
-  const target = (preferredName || "").trim().toLowerCase();
+  if (!devices || devices.length === 0 || !preferredName) {
+    return null;
+  }
+  const target = preferredName.trim().toLowerCase();
+  if (!target) {
+    return null;
+  }
 
-  // 1. Exact match (case-insensitive)
   const exact = devices.find(
     (d) => d.kind === "videoinput" && d.label.trim().toLowerCase() === target
   );
-  if (exact) return exact;
-
-  // 2. Specific matching for "Integrated Camera" to avoid "Integrated IR Camera"
-  if (target.includes("integrated camera") || target === "integrated") {
-    const nonIr = devices.find((d) => {
-      if (d.kind !== "videoinput") return false;
-      const label = d.label.toLowerCase();
-      return (
-        label.includes("integrated") &&
-        label.includes("camera") &&
-        !label.includes("ir")
-      );
-    });
-    if (nonIr) return nonIr;
+  if (exact) {
+    return exact;
   }
 
-  // 3. Substring match
-  if (target) {
-    const substring = devices.find(
-      (d) => d.kind === "videoinput" && d.label.toLowerCase().includes(target)
-    );
-    if (substring) return substring;
-  }
-
-  return devices.find((d) => d.kind === "videoinput") || null;
+  const substring = devices.find(
+    (d) => d.kind === "videoinput" && d.label.toLowerCase().includes(target)
+  );
+  return substring || null;
 }
 
-// Enumerates cameras, prompting for permission if needed, and selects the preferred camera.
-async function getCameraStream(preferredName = "Integrated Camera") {
-  let devices = await navigator.mediaDevices.enumerateDevices();
-  let videoDevices = devices.filter((d) => d.kind === "videoinput");
-
-  let initialStream = null;
-  // Device labels are hidden until permission is granted at least once
-  const hasLabels = videoDevices.some((d) => Boolean(d.label));
-  if (!hasLabels) {
-    initialStream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: "user" },
-      audio: false,
-    });
-    devices = await navigator.mediaDevices.enumerateDevices();
-    videoDevices = devices.filter((d) => d.kind === "videoinput");
+// Opens the front-facing camera by default, or a named camera only if the user chose one.
+async function getCameraStream(preferredName = "") {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    throw new Error(
+      "Camera access is unavailable. Open this app over HTTPS or localhost."
+    );
   }
 
+  const defaultStream = await navigator.mediaDevices.getUserMedia({
+    video: { facingMode: "user" },
+    audio: false,
+  });
+
+  const devices = await navigator.mediaDevices.enumerateDevices();
+  const videoDevices = devices.filter((d) => d.kind === "videoinput");
   const matched = findCameraDevice(videoDevices, preferredName);
 
-  // If initialStream is already open and happens to be the matched camera
-  if (initialStream) {
-    const track = initialStream.getVideoTracks()[0];
-    const settings = track ? track.getSettings() : null;
-    if (matched && settings && settings.deviceId === matched.deviceId) {
+  if (matched && matched.deviceId) {
+    const track = defaultStream.getVideoTracks()[0];
+    const trackSettings = track ? track.getSettings() : null;
+    if (trackSettings && trackSettings.deviceId === matched.deviceId) {
       return {
-        stream: initialStream,
+        stream: defaultStream,
         activeDevice: matched,
         videoDevices,
       };
     }
-    // Otherwise release initial stream tracks to open the target camera
-    initialStream.getTracks().forEach((t) => t.stop());
-  }
 
-  // If a matched camera device was identified
-  if (matched && matched.deviceId) {
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
+      const namedStream = await navigator.mediaDevices.getUserMedia({
         video: { deviceId: { exact: matched.deviceId } },
         audio: false,
       });
+      defaultStream.getTracks().forEach((t) => t.stop());
       return {
-        stream,
+        stream: namedStream,
         activeDevice: matched,
         videoDevices,
       };
     } catch {
-      // If exact constraint is rejected, try ideal constraint
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { deviceId: matched.deviceId },
-          audio: false,
-        });
-        return {
-          stream,
-          activeDevice: matched,
-          videoDevices,
-        };
-      } catch {
-        // Fall back to default user camera below
-      }
+      // Keep the front-facing default stream if the named camera cannot be opened.
     }
   }
 
-  // Fallback to default user facing camera
-  const fallbackStream = await navigator.mediaDevices.getUserMedia({
-    video: { facingMode: "user" },
-    audio: false,
-  });
-  const track = fallbackStream.getVideoTracks()[0];
-  const settings = track ? track.getSettings() : null;
+  const track = defaultStream.getVideoTracks()[0];
+  const trackSettings = track ? track.getSettings() : null;
   const activeDevice =
-    videoDevices.find((d) => settings && d.deviceId === settings.deviceId) ||
+    videoDevices.find(
+      (d) => trackSettings && d.deviceId === trackSettings.deviceId
+    ) ||
     videoDevices[0] ||
     null;
 
   return {
-    stream: fallbackStream,
+    stream: defaultStream,
     activeDevice,
     videoDevices,
   };
@@ -146,18 +114,22 @@ export function createPointerStream(videoElement, onFrame, options = {}) {
   const preferredCamera =
     typeof options === "string"
       ? options
-      : options?.preferredCamera ?? "Integrated Camera";
+      : options?.preferredCamera ?? "";
   const onCameraReady =
     typeof options === "object" ? options?.onCameraReady : null;
+  let currentSettings =
+    (typeof options === "object" && options?.settings) || DEFAULT_SETTINGS;
 
   let stopped = false;
   let rafId = 0;
   let lastVideoTime = -1;
   let lastDetectTime = -1;
+  let lastBrightnessTime = -BRIGHTNESS_INTERVAL_MS;
   let landmarker = null;
   let mediaStream = null;
   let lastYaw = 0;
   let lastPitch = 0;
+  const sampleBrightness = createBrightnessSampler();
 
   const previousPointer = {
     x: window.innerWidth / 2,
@@ -182,6 +154,12 @@ export function createPointerStream(videoElement, onFrame, options = {}) {
     }
     lastDetectTime = timestamp;
 
+    let brightness = null;
+    if (timestamp - lastBrightnessTime >= BRIGHTNESS_INTERVAL_MS) {
+      brightness = sampleBrightness(videoElement);
+      lastBrightnessTime = timestamp;
+    }
+
     const landmarks = detectFaceLandmarks(landmarker, videoElement, timestamp);
 
     if (!landmarks) {
@@ -191,6 +169,7 @@ export function createPointerStream(videoElement, onFrame, options = {}) {
         yaw: lastYaw,
         pitch: lastPitch,
         confidence: 0,
+        brightness,
         timestamp,
       });
       return;
@@ -200,6 +179,7 @@ export function createPointerStream(videoElement, onFrame, options = {}) {
     const point = mapToScreen(
       pose,
       previousPointer,
+      currentSettings,
       window.innerWidth,
       window.innerHeight
     );
@@ -215,6 +195,7 @@ export function createPointerStream(videoElement, onFrame, options = {}) {
       yaw: pose.yaw,
       pitch: pose.pitch,
       confidence: 1,
+      brightness,
       timestamp,
     });
   }
@@ -259,7 +240,7 @@ export function createPointerStream(videoElement, onFrame, options = {}) {
         onCameraReady({
           activeDevice,
           devices: videoDevices,
-          cameraName: activeDevice?.label || "Integrated Camera",
+          cameraName: activeDevice?.label || "Front camera",
         });
       }
 
@@ -297,6 +278,13 @@ export function createPointerStream(videoElement, onFrame, options = {}) {
     await videoElement.play();
   }
 
+  // Updates the active pointer mapping settings without restarting the camera.
+  function setSettings(nextSettings) {
+    if (nextSettings) {
+      currentSettings = nextSettings;
+    }
+  }
+
   // Stops the frame loop, releases the face model, and turns the camera off.
   function stop() {
     stopped = true;
@@ -318,6 +306,7 @@ export function createPointerStream(videoElement, onFrame, options = {}) {
   }
 
   stop.switchCamera = switchCamera;
+  stop.setSettings = setSettings;
   // stop.ready rejects when the camera or the face model cannot start.
   stop.ready = start();
   return stop;

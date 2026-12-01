@@ -5,6 +5,7 @@ export default function DebugPanel({
   x,
   y,
   confidence,
+  brightness,
   fps,
   status,
   cameraName,
@@ -32,7 +33,7 @@ export default function DebugPanel({
             ))}
           </select>
         ) : (
-          <span className="camera-value">{cameraName || "Integrated Camera"}</span>
+          <span className="camera-value">{cameraName || "Front camera"}</span>
         )}
       </div>
       <p>Status: {status}</p>
@@ -41,6 +42,12 @@ export default function DebugPanel({
       <p>Pointer x: {Math.round(x)}</p>
       <p>Pointer y: {Math.round(y)}</p>
       <p>Confidence: {confidencePercent}%</p>
+      <p>
+        Brightness:{" "}
+        {brightness === null || brightness === undefined
+          ? "--"
+          : Math.round(brightness)}
+      </p>
       <p>FPS: {fps}</p>
     </aside>
   );
