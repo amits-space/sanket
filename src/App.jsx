@@ -187,8 +187,9 @@ export default function App() {
     <main className="app">
       <video
         ref={videoRef}
-        className="camera-preview"
-        style={{ display: screen === "tracker" ? "block" : "none" }}
+        className={
+          screen === "tracker" ? "camera-preview" : "camera-preview-hidden"
+        }
         autoPlay
         muted
         playsInline

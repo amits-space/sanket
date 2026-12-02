@@ -3,6 +3,7 @@
 ## 1. One shared camera stream across screens
 `App.jsx` owns the single `<video>` element and `createPointerStream` instance, and switches between `"home"`, `"tracker"`, and `"calibrate"` using state while keeping `<video>` mounted. Screens receive frames via `registerSampleListener`.
 - **Why:** Stopping and restarting `getUserMedia` and reloading the MediaPipe `FaceLandmarker` on every screen switch causes multi-second delays and extra permission prompts on mobile browsers.
+- **Visually hidden video (instead of `display: none`):** When not on `"tracker"`, `<video>` uses `position: fixed; top: 0; left: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none` rather than `display: none`, because mobile browsers can pause video playback and stop frame decoding on elements with `display: none`.
 
 ## 2. Default `centerPitch = -0.35`
 `DEFAULT_SETTINGS.centerPitch` is `-0.35` instead of `0`.
