@@ -29,6 +29,20 @@ export function classifyLighting(brightness) {
   return brightness < DIM_LIGHT_THRESHOLD ? "dim" : "normal";
 }
 
+// Returns "dim", "normal", or null for a sampled brightness value.
+export function getLightingCondition(brightness) {
+  return classifyLighting(brightness);
+}
+
+// Adjusts smoothing alpha in dim light when lighting mode is "on" without mutating input settings.
+export function adjustSettingsForLighting(settings, condition, lightingMode) {
+  const copy = { ...settings };
+  if (lightingMode === "on" && condition === "dim") {
+    copy.alpha = Math.max(0.08, copy.alpha - 0.1);
+  }
+  return copy;
+}
+
 // Creates a reusable 64x48 canvas sampler that measures video frame brightness.
 export function createBrightnessSampler() {
   const canvas = document.createElement("canvas");
