@@ -1,17 +1,37 @@
-import { useEffect, useRef, useState } from "react";
-import Pointer from "./components/Pointer.jsx";
+import { useCallback, useEffect, useRef, useState } from "react";
 import DebugPanel from "./components/DebugPanel.jsx";
+import Pointer from "./components/Pointer.jsx";
+import Calibrate from "./screens/Calibrate.jsx";
 import { DEFAULT_SETTINGS } from "./settings/defaults.js";
+import { detectDevice, loadSettings } from "./settings/settingsStore.js";
+import {
+  loadParticipantCode,
+  normalizeParticipantCode,
+  saveParticipantCode,
+} from "./study/participant.js";
 import { createPointerStream } from "./tracking/pointerStream.js";
 
-// Puts the camera preview, the red pointer, and the debug numbers on the page.
+// Owns the single shared camera stream and switches between Home, Tracker, and Calibrate screens.
 export default function App() {
+  const initialParticipant = loadParticipantCode();
+  const device = detectDevice();
+  const initialSaved = loadSettings(initialParticipant, device);
+
   const videoRef = useRef(null);
   const pointerRef = useRef(null);
   const streamRef = useRef(null);
+  const sampleListenerRef = useRef(null);
   const lastBrightnessRef = useRef(null);
-  const latestPoseRef = useRef({ yaw: 0, pitch: DEFAULT_SETTINGS.centerPitch });
-  const settingsRef = useRef(DEFAULT_SETTINGS);
+  const latestPoseRef = useRef({
+    yaw: 0,
+    pitch: (initialSaved || DEFAULT_SETTINGS).centerPitch,
+  });
+  const settingsRef = useRef(initialSaved || DEFAULT_SETTINGS);
+
+  const [screen, setScreen] = useState("home");
+  const [participantInput, setParticipantInput] = useState(initialParticipant);
+  const [participantId, setParticipantId] = useState(initialParticipant);
+  const [isPersonalized, setIsPersonalized] = useState(Boolean(initialSaved));
   const [error, setError] = useState("");
   const [cameraName, setCameraName] = useState("Front camera");
   const [cameras, setCameras] = useState([]);
@@ -27,17 +47,40 @@ export default function App() {
     status: "Starting camera...",
   });
 
+  // Registers or clears the active screen's per-frame sample listener.
+  const registerSampleListener = useCallback((fn) => {
+    sampleListenerRef.current = fn;
+  }, []);
+
+  // Loads saved settings for the active participant and applies them to the pointer stream.
+  const applyParticipantSettings = useCallback(
+    (code) => {
+      const saved = loadSettings(code, device);
+      const next = saved || DEFAULT_SETTINGS;
+      settingsRef.current = next;
+      setIsPersonalized(Boolean(saved));
+      if (streamRef.current?.setSettings) {
+        streamRef.current.setSettings(next);
+      }
+    },
+    [device]
+  );
+
   useEffect(() => {
     const video = videoRef.current;
     const frameTimes = [];
     let lastDebugUpdate = 0;
 
-    // Moves the dot on every frame, and refreshes the debug numbers about 5 times a second.
+    // Moves the dot on every frame, notifies any active listener, and refreshes debug numbers.
     function onFrame(sample) {
       const pointer = pointerRef.current;
       if (pointer) {
         pointer.style.left = sample.x + "px";
         pointer.style.top = sample.y + "px";
+      }
+
+      if (sampleListenerRef.current) {
+        sampleListenerRef.current(sample);
       }
 
       if (sample.confidence > 0) {
@@ -72,7 +115,7 @@ export default function App() {
     }
 
     const stop = createPointerStream(video, onFrame, {
-      settings: DEFAULT_SETTINGS,
+      settings: settingsRef.current,
       onCameraReady: ({ activeDevice, devices, cameraName }) => {
         if (cameraName) setCameraName(cameraName);
         if (activeDevice?.deviceId) setSelectedDeviceId(activeDevice.deviceId);
@@ -90,6 +133,16 @@ export default function App() {
     };
   }, []);
 
+  // Saves the normalized participant code and updates active settings when the input changes.
+  const handleParticipantChange = (e) => {
+    const raw = e.target.value;
+    setParticipantInput(raw);
+    const normalized = normalizeParticipantCode(raw);
+    setParticipantId(normalized);
+    saveParticipantCode(normalized);
+    applyParticipantSettings(normalized);
+  };
+
   // Re-centers the pointer so the current head position maps to the center of the screen.
   const handleCenterPointer = () => {
     const nextSettings = {
@@ -103,6 +156,7 @@ export default function App() {
     }
   };
 
+  // Switches the active camera device when the user picks one in the debug panel.
   const handleCameraChange = async (e) => {
     const newDeviceId = e.target.value;
     setSelectedDeviceId(newDeviceId);
@@ -119,42 +173,124 @@ export default function App() {
     }
   };
 
+  // Applies newly calibrated settings to the stream and opens the tracker screen.
+  const handleCalibrationSaved = (settings) => {
+    settingsRef.current = settings;
+    setIsPersonalized(true);
+    if (streamRef.current?.setSettings) {
+      streamRef.current.setSettings(settings);
+    }
+    setScreen("tracker");
+  };
+
   return (
     <main className="app">
-      <h1>Sanket</h1>
-      <button
-        type="button"
-        className="center-button"
-        onClick={handleCenterPointer}
-      >
-        Center pointer
-      </button>
       <video
         ref={videoRef}
         className="camera-preview"
+        style={{ display: screen === "tracker" ? "block" : "none" }}
         autoPlay
         muted
         playsInline
       />
+
       {error ? <p className="error-banner">{error}</p> : null}
       {!error && debug.status === "No face detected" ? (
         <p className="status-banner">No face detected</p>
       ) : null}
+
       <Pointer ref={pointerRef} />
-      <DebugPanel
-        yaw={debug.yaw}
-        pitch={debug.pitch}
-        x={debug.x}
-        y={debug.y}
-        confidence={debug.confidence}
-        brightness={debug.brightness}
-        fps={debug.fps}
-        status={debug.status}
-        cameraName={cameraName}
-        cameras={cameras}
-        selectedDeviceId={selectedDeviceId}
-        onCameraChange={handleCameraChange}
-      />
+
+      {screen === "home" ? (
+        <section className="home-screen">
+          <h1>Sanket</h1>
+          <p className="lead-text">
+            Hands-free head pointer ({device})
+          </p>
+          <div className="participant-box">
+            <label htmlFor="participant-code">Participant code</label>
+            <input
+              id="participant-code"
+              type="text"
+              value={participantInput}
+              onChange={handleParticipantChange}
+              placeholder="P00"
+            />
+          </div>
+          <div className="home-buttons">
+            <button
+              type="button"
+              className="primary-btn large-btn"
+              onClick={() => {
+                applyParticipantSettings(participantId);
+                setScreen("tracker");
+              }}
+            >
+              Tracker
+            </button>
+            <button
+              type="button"
+              className="secondary-btn large-btn"
+              onClick={() => setScreen("calibrate")}
+            >
+              Calibrate
+            </button>
+          </div>
+        </section>
+      ) : null}
+
+      {screen === "tracker" ? (
+        <section className="tracker-screen">
+          <div className="top-bar">
+            <h1>Sanket</h1>
+            <span className="settings-badge">
+              {isPersonalized
+                ? `Settings: personalized (${participantId})`
+                : "Settings: default"}
+            </span>
+          </div>
+          <div className="button-row">
+            <button
+              type="button"
+              className="center-button"
+              onClick={handleCenterPointer}
+            >
+              Center pointer
+            </button>
+            <button
+              type="button"
+              className="secondary-btn"
+              onClick={() => setScreen("home")}
+            >
+              Back
+            </button>
+          </div>
+          <DebugPanel
+            yaw={debug.yaw}
+            pitch={debug.pitch}
+            x={debug.x}
+            y={debug.y}
+            confidence={debug.confidence}
+            brightness={debug.brightness}
+            fps={debug.fps}
+            status={debug.status}
+            cameraName={cameraName}
+            cameras={cameras}
+            selectedDeviceId={selectedDeviceId}
+            onCameraChange={handleCameraChange}
+          />
+        </section>
+      ) : null}
+
+      {screen === "calibrate" ? (
+        <Calibrate
+          participantId={participantId}
+          device={device}
+          registerSampleListener={registerSampleListener}
+          onSaved={handleCalibrationSaved}
+          onBack={() => setScreen("home")}
+        />
+      ) : null}
     </main>
   );
 }
