@@ -34,3 +34,22 @@ Each dot is shown for `2500 ms`, and only samples between `1000 ms` and `2500 ms
 - **Center pointer button:** Clicking **Center pointer** updates only `centerYaw` and `centerPitch` in active memory for the current session and does not overwrite saved `localStorage` calibration.
 - **Participant code fallback:** Empty or whitespace participant codes normalize to `"P00"`.
 - **Brightness sampling interval:** Brightness is sampled once every `1000 ms` on a 64×48 canvas to avoid per-frame canvas readback overhead.
+
+## 7. Arrow pointer, tip hotspot, and ring offset (Phase 3)
+- **Mouse-style arrow (`Pointer.jsx`):** Replaced the centered red dot with a 24×32 white SVG arrow with a 1.5 px black outline, positioned with `transform: none` so its top-left `(0, 0)` tip is the exact `(x, y)` click and dwell hotspot.
+- **Dwell ring offset (`DWELL_RING_OFFSET = { x: 12, y: 16 }`):** Centered the 48 px `DwellRing` `12 px` right and `16 px` down from the arrow tip so the ring frames the arrow body without hiding the tip or target underneath.
+
+## 8. Dwell selection rules
+- **Radius `40 px` and re-arm distance `60 px`:** `40 px` tolerates normal head jitter while resting on a button; `60 px` requires a deliberate move away from the last click point before another dwell can start so buttons are not double-clicked.
+- **Clickable targets only:** Dwell calls `document.elementFromPoint(x, y)` and clicks only the nearest `button`, `[role="button"]`, or `[data-dwell]` element so resting on empty background does nothing.
+- **Tracker-only dwell & ~10 Hz React updates:** Dwell runs only on the `"tracker"` screen (resetting on `"home"` and `"calibrate"` so users do not accidentally trigger calibration/navigation before ready). Ring position updates directly via ref every frame, while React `progress` state updates at most ~10 times per second to keep frame rate smooth.
+- **Saved toggle default:** `sanket.dwellEnabled` defaults to `"true"` (on).
+
+## 9. Lighting-aware mode
+- **Threshold `70`, `0.1` `alpha` reduction, floor `0.08`:** Reuses `DIM_LIGHT_THRESHOLD = 70` from `lighting.js`. When lighting mode is `"on"` and condition is `"dim"`, `adjustSettingsForLighting` returns a copy with `alpha = Math.max(0.08, alpha - 0.1)`, leaving saved calibration untouched (`baseSettings` kept separate).
+- **Saved toggle default:** `sanket.lightingMode` defaults to `"off"` so baseline tracking is unchanged unless enabled.
+
+## 10. PWA configuration (`vite-plugin-pwa`)
+- **Plugin version `2.0.0`:** Checked `npm view vite-plugin-pwa peerDependencies`; `2.0.0` is the newest release supporting Vite `6.x` (`^3.1.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 ...`).
+- **Service worker disabled in development (`devOptions: { enabled: false }`):** Prevents stale cached modules from interfering with Vite HMR while developing.
+- **Silent next-visit refresh:** `registerSW` uses `onNeedRefresh` with `updateSW(false)` so updates apply cleanly on the next visit without interrupting an active tracking session with pop-ups.

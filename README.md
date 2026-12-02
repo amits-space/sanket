@@ -30,7 +30,17 @@ npm run build
 - **Range**: How far your head moves comfortably to reach the edges of the screen.
 - **Jitter**: How steady your head is while holding still (lower means steadier).
 - **Smoothing (alpha)** and **Dead zone**: Make the pointer calmer and ignore tiny tremors when the head is shaky.
-- **Dwell time**: How long you will rest the pointer on a target before a click fires (used in Phase 3).
+- **Dwell time**: How long you hold the pointer still on a button before a click fires.
+
+## Pointer, Dwell, Lighting & PWA (Phase 3)
+
+- **Mouse-style arrow pointer**: The pointer is a white arrow with a black outline so it stays visible on both dark and light backgrounds. Its top-left tip is the exact click point.
+- **Dwell clicks**: On the Tracker screen, use **Dwell click: on/off** to enable or disable hands-free clicking (on by default). Hold the arrow tip still over a button for your configured dwell time (`700–1500 ms` from calibration, or `1000 ms` default). A circular progress ring fills around the arrow body and clicks the button when full. Moving away resets the ring, and moving at least `60 px` away re-arms the next click.
+- **Lighting-aware mode**: Brightness is sampled about once per second. If mean luma drops below `70`, a low-light warning appears. Turning **Lighting mode: on** lowers `alpha` by `0.1` (floored at `0.08`) in dim light for steadier pointing without changing your saved calibration.
+- **Installing on Android and iOS**:
+  - **Android Chrome**: Tap **Install Sanket** on the Home screen when prompted.
+  - **iOS Safari**: Follow the Home screen note: tap **Share**, then **Add to Home Screen**. (iOS does not fire `beforeinstallprompt` and may display standalone apps slightly differently.)
+- **Offline use**: After one online visit, the app shell loads offline via the service worker. MediaPipe WASM and face model files are also cached on first load (`mediapipe-assets`), though starting the camera offline can still fail if those remote model files were not cached during an earlier online visit.
 
 ## Deploy to Vercel
 
