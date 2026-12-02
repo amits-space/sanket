@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import DebugPanel from "./components/DebugPanel.jsx";
 import DwellRing, { DWELL_RING_OFFSET } from "./components/DwellRing.jsx";
+import LightingWarning from "./components/LightingWarning.jsx";
 import Pointer from "./components/Pointer.jsx";
 import Calibrate from "./screens/Calibrate.jsx";
 import { DEFAULT_SETTINGS } from "./settings/defaults.js";
@@ -11,9 +12,14 @@ import {
   saveParticipantCode,
 } from "./study/participant.js";
 import { createDwellDetector } from "./tracking/dwellDetector.js";
+import {
+  adjustSettingsForLighting,
+  getLightingCondition,
+} from "./tracking/lighting.js";
 import { createPointerStream } from "./tracking/pointerStream.js";
 
 const DWELL_ENABLED_KEY = "sanket.dwellEnabled";
+const LIGHTING_MODE_KEY = "sanket.lightingMode";
 
 // Reads the saved dwell-click toggle from localStorage, defaulting to true.
 function loadDwellEnabled() {
@@ -25,6 +31,16 @@ function loadDwellEnabled() {
     return raw !== "false";
   } catch {
     return true;
+  }
+}
+
+// Reads the saved lighting mode ("on" or "off") from localStorage, defaulting to "off".
+function loadLightingMode() {
+  try {
+    const raw = window.localStorage.getItem(LIGHTING_MODE_KEY);
+    return raw === "on" ? "on" : "off";
+  } catch {
+    return "off";
   }
 }
 
@@ -72,6 +88,10 @@ export default function App() {
   const dwellEnabledRef = useRef(dwellEnabled);
   const [dwellUi, setDwellUi] = useState({ progress: 0, x: 0, y: 0 });
   const [dwellMs, setDwellMs] = useState(initialSettings.dwellMs);
+  const [lightingMode, setLightingMode] = useState(loadLightingMode);
+  const lightingModeRef = useRef(lightingMode);
+  const [lightingCondition, setLightingCondition] = useState(null);
+  const lightingConditionRef = useRef(null);
 
   const [participantInput, setParticipantInput] = useState(initialParticipant);
   const [participantId, setParticipantId] = useState(initialParticipant);
@@ -112,6 +132,19 @@ export default function App() {
     sampleListenerRef.current = fn;
   }, []);
 
+  // Pushes base settings adjusted for the active lighting mode and condition to the stream.
+  const pushEffectiveSettings = useCallback(() => {
+    if (!streamRef.current?.setSettings) {
+      return;
+    }
+    const effective = adjustSettingsForLighting(
+      settingsRef.current,
+      lightingConditionRef.current,
+      lightingModeRef.current
+    );
+    streamRef.current.setSettings(effective);
+  }, []);
+
   // Loads saved settings for the active participant and applies them to the pointer stream and dwell detector.
   const applyParticipantSettings = useCallback(
     (code) => {
@@ -121,11 +154,9 @@ export default function App() {
       setIsPersonalized(Boolean(saved));
       setDwellMs(next.dwellMs);
       dwellDetectorRef.current.setDwellMs(next.dwellMs);
-      if (streamRef.current?.setSettings) {
-        streamRef.current.setSettings(next);
-      }
+      pushEffectiveSettings();
     },
-    [device]
+    [device, pushEffectiveSettings]
   );
 
   useEffect(() => {
@@ -191,6 +222,20 @@ export default function App() {
 
       if (sample.brightness !== null && sample.brightness !== undefined) {
         lastBrightnessRef.current = sample.brightness;
+        const nextCondition = getLightingCondition(sample.brightness);
+        if (nextCondition !== lightingConditionRef.current) {
+          lightingConditionRef.current = nextCondition;
+          setLightingCondition(nextCondition);
+          if (streamRef.current?.setSettings) {
+            streamRef.current.setSettings(
+              adjustSettingsForLighting(
+                settingsRef.current,
+                nextCondition,
+                lightingModeRef.current
+              )
+            );
+          }
+        }
       }
 
       frameTimes.push(sample.timestamp);
@@ -248,6 +293,21 @@ export default function App() {
     });
   };
 
+  // Toggles lighting-aware smoothing on or off and saves the choice in localStorage.
+  const handleToggleLightingMode = () => {
+    setLightingMode((prev) => {
+      const next = prev === "on" ? "off" : "on";
+      lightingModeRef.current = next;
+      try {
+        window.localStorage.setItem(LIGHTING_MODE_KEY, next);
+      } catch {
+        // Ignore storage errors.
+      }
+      pushEffectiveSettings();
+      return next;
+    });
+  };
+
   // Saves the normalized participant code and updates active settings when the input changes.
   const handleParticipantChange = (e) => {
     const raw = e.target.value;
@@ -266,9 +326,7 @@ export default function App() {
       centerPitch: latestPoseRef.current.pitch,
     };
     settingsRef.current = nextSettings;
-    if (streamRef.current?.setSettings) {
-      streamRef.current.setSettings(nextSettings);
-    }
+    pushEffectiveSettings();
   };
 
   // Switches the active camera device when the user picks one in the debug panel.
@@ -294,9 +352,7 @@ export default function App() {
     setIsPersonalized(true);
     setDwellMs(settings.dwellMs);
     dwellDetectorRef.current.setDwellMs(settings.dwellMs);
-    if (streamRef.current?.setSettings) {
-      streamRef.current.setSettings(settings);
-    }
+    pushEffectiveSettings();
     setScreen("tracker");
   };
 
@@ -396,11 +452,22 @@ export default function App() {
             <button
               type="button"
               className="secondary-btn"
+              onClick={handleToggleLightingMode}
+            >
+              Lighting mode: {lightingMode}
+            </button>
+            <button
+              type="button"
+              className="secondary-btn"
               onClick={() => setScreen("home")}
             >
               Back
             </button>
           </div>
+          <LightingWarning
+            condition={lightingCondition}
+            lightingMode={lightingMode}
+          />
           <DebugPanel
             yaw={debug.yaw}
             pitch={debug.pitch}
@@ -408,6 +475,7 @@ export default function App() {
             y={debug.y}
             confidence={debug.confidence}
             brightness={debug.brightness}
+            lightingCondition={lightingCondition}
             dwellMs={dwellMs}
             fps={debug.fps}
             status={debug.status}

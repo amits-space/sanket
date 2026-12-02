@@ -6,6 +6,7 @@ export default function DebugPanel({
   y,
   confidence,
   brightness,
+  lightingCondition,
   dwellMs,
   fps,
   status,
@@ -48,6 +49,7 @@ export default function DebugPanel({
         {brightness === null || brightness === undefined
           ? "--"
           : Math.round(brightness)}
+        {lightingCondition ? ` (${lightingCondition})` : ""}
       </p>
       <p>Dwell: {dwellMs ? `${Math.round(dwellMs)} ms` : "--"}</p>
       <p>FPS: {fps}</p>
