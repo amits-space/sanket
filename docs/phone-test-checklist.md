@@ -33,3 +33,14 @@ Fill in each box by hand after deploying the HTTPS preview to Vercel.
 - [ ] Denied camera shows the error message — Result: _______________
 - [ ] Frame rate shown in the debug panel is at least 15 — Result: _______________
 - [ ] App loads from the HTTPS link — Result: _______________
+
+## Phase 3 Checks (Pointer, Dwell, Lighting & PWA)
+- [ ] Pointer: the arrow shows, its tip is where the head points, and it is visible on dark and light backgrounds — Result: _______________
+- [ ] Dwell: hold still on a button; the ring fills, the button clicks after the dwell time, and moving away resets the ring — Result: _______________
+- [ ] Dwell toggle off: no clicks fire — Result: _______________
+- [ ] Lighting: covering the camera or dimming the room shows the low-light warning — Result: _______________
+- [ ] Lighting mode on in dim light: the pointer is calmer than with the mode off — Result: _______________
+- [ ] Android Chrome: the install button appears, install works, and the app opens standalone — Result: _______________
+- [ ] iOS Safari: the Add to Home Screen note appears, and the installed app opens standalone — Result: _______________
+- [ ] Offline: after one visit, the app loads with Wi-Fi off — Result: _______________
+- [ ] Switching screens does not stop the pointer (verifies Part A on a phone) — Result: _______________
