@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import DebugPanel from "./components/DebugPanel.jsx";
+import DwellRing, { DWELL_RING_OFFSET } from "./components/DwellRing.jsx";
 import Pointer from "./components/Pointer.jsx";
 import Calibrate from "./screens/Calibrate.jsx";
 import { DEFAULT_SETTINGS } from "./settings/defaults.js";
@@ -9,26 +10,69 @@ import {
   normalizeParticipantCode,
   saveParticipantCode,
 } from "./study/participant.js";
+import { createDwellDetector } from "./tracking/dwellDetector.js";
 import { createPointerStream } from "./tracking/pointerStream.js";
+
+const DWELL_ENABLED_KEY = "sanket.dwellEnabled";
+
+// Reads the saved dwell-click toggle from localStorage, defaulting to true.
+function loadDwellEnabled() {
+  try {
+    const raw = window.localStorage.getItem(DWELL_ENABLED_KEY);
+    if (raw === null) {
+      return true;
+    }
+    return raw !== "false";
+  } catch {
+    return true;
+  }
+}
+
+// Finds the nearest button, role="button", or data-dwell element at a screen coordinate.
+function triggerDwellClick(x, y) {
+  const element = document.elementFromPoint(x, y);
+  if (!element || typeof element.closest !== "function") {
+    return;
+  }
+  const target = element.closest('button, [role="button"], [data-dwell]');
+  if (target && typeof target.click === "function") {
+    target.click();
+  }
+}
 
 // Owns the single shared camera stream and switches between Home, Tracker, and Calibrate screens.
 export default function App() {
   const initialParticipant = loadParticipantCode();
   const device = detectDevice();
   const initialSaved = loadSettings(initialParticipant, device);
+  const initialSettings = initialSaved || DEFAULT_SETTINGS;
 
   const videoRef = useRef(null);
   const pointerRef = useRef(null);
+  const ringRef = useRef(null);
   const streamRef = useRef(null);
   const sampleListenerRef = useRef(null);
   const lastBrightnessRef = useRef(null);
   const latestPoseRef = useRef({
     yaw: 0,
-    pitch: (initialSaved || DEFAULT_SETTINGS).centerPitch,
+    pitch: initialSettings.centerPitch,
   });
-  const settingsRef = useRef(initialSaved || DEFAULT_SETTINGS);
+  const settingsRef = useRef(initialSettings);
+  const dwellDetectorRef = useRef(
+    createDwellDetector({
+      radius: 40,
+      dwellMs: initialSettings.dwellMs,
+      rearmDistance: 60,
+    })
+  );
 
   const [screen, setScreen] = useState("home");
+  const screenRef = useRef("home");
+  const [dwellEnabled, setDwellEnabled] = useState(loadDwellEnabled);
+  const dwellEnabledRef = useRef(dwellEnabled);
+  const [dwellUi, setDwellUi] = useState({ progress: 0, x: 0, y: 0 });
+  const [dwellMs, setDwellMs] = useState(initialSettings.dwellMs);
+
   const [participantInput, setParticipantInput] = useState(initialParticipant);
   const [participantId, setParticipantId] = useState(initialParticipant);
   const [isPersonalized, setIsPersonalized] = useState(Boolean(initialSaved));
@@ -47,18 +91,36 @@ export default function App() {
     status: "Starting camera...",
   });
 
+  useEffect(() => {
+    screenRef.current = screen;
+    if (screen !== "tracker") {
+      dwellDetectorRef.current.reset();
+      setDwellUi((prev) => (prev.progress === 0 ? prev : { ...prev, progress: 0 }));
+    }
+  }, [screen]);
+
+  useEffect(() => {
+    dwellEnabledRef.current = dwellEnabled;
+    if (!dwellEnabled) {
+      dwellDetectorRef.current.reset();
+      setDwellUi((prev) => (prev.progress === 0 ? prev : { ...prev, progress: 0 }));
+    }
+  }, [dwellEnabled]);
+
   // Registers or clears the active screen's per-frame sample listener.
   const registerSampleListener = useCallback((fn) => {
     sampleListenerRef.current = fn;
   }, []);
 
-  // Loads saved settings for the active participant and applies them to the pointer stream.
+  // Loads saved settings for the active participant and applies them to the pointer stream and dwell detector.
   const applyParticipantSettings = useCallback(
     (code) => {
       const saved = loadSettings(code, device);
       const next = saved || DEFAULT_SETTINGS;
       settingsRef.current = next;
       setIsPersonalized(Boolean(saved));
+      setDwellMs(next.dwellMs);
+      dwellDetectorRef.current.setDwellMs(next.dwellMs);
       if (streamRef.current?.setSettings) {
         streamRef.current.setSettings(next);
       }
@@ -70,8 +132,10 @@ export default function App() {
     const video = videoRef.current;
     const frameTimes = [];
     let lastDebugUpdate = 0;
+    let lastDwellUpdate = 0;
+    let lastReportedProgress = 0;
 
-    // Moves the dot on every frame, notifies any active listener, and refreshes debug numbers.
+    // Moves the dot on every frame, updates dwell state, notifies listeners, and refreshes debug numbers.
     function onFrame(sample) {
       const pointer = pointerRef.current;
       if (pointer) {
@@ -79,8 +143,46 @@ export default function App() {
         pointer.style.top = sample.y + "px";
       }
 
+      const ring = ringRef.current;
+      if (ring) {
+        ring.style.left = sample.x + DWELL_RING_OFFSET.x + "px";
+        ring.style.top = sample.y + DWELL_RING_OFFSET.y + "px";
+      }
+
       if (sampleListenerRef.current) {
         sampleListenerRef.current(sample);
+      }
+
+      if (screenRef.current === "tracker" && dwellEnabledRef.current) {
+        if (sample.confidence > 0) {
+          const dwellResult = dwellDetectorRef.current.update(
+            { x: sample.x, y: sample.y },
+            sample.timestamp
+          );
+          if (dwellResult.clicked) {
+            triggerDwellClick(dwellResult.x, dwellResult.y);
+            lastDwellUpdate = sample.timestamp;
+            lastReportedProgress = 0;
+            setDwellUi({ progress: 0, x: sample.x, y: sample.y });
+          } else if (
+            sample.timestamp - lastDwellUpdate >= 100 ||
+            (dwellResult.progress === 0 && lastReportedProgress > 0)
+          ) {
+            lastDwellUpdate = sample.timestamp;
+            lastReportedProgress = dwellResult.progress;
+            setDwellUi({
+              progress: dwellResult.progress,
+              x: sample.x,
+              y: sample.y,
+            });
+          }
+        } else {
+          dwellDetectorRef.current.reset();
+          if (lastReportedProgress > 0) {
+            lastReportedProgress = 0;
+            setDwellUi({ progress: 0, x: sample.x, y: sample.y });
+          }
+        }
       }
 
       if (sample.confidence > 0) {
@@ -133,6 +235,19 @@ export default function App() {
     };
   }, []);
 
+  // Toggles dwell selection on or off and saves the choice in localStorage.
+  const handleToggleDwell = () => {
+    setDwellEnabled((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(DWELL_ENABLED_KEY, String(next));
+      } catch {
+        // Ignore storage errors.
+      }
+      return next;
+    });
+  };
+
   // Saves the normalized participant code and updates active settings when the input changes.
   const handleParticipantChange = (e) => {
     const raw = e.target.value;
@@ -177,6 +292,8 @@ export default function App() {
   const handleCalibrationSaved = (settings) => {
     settingsRef.current = settings;
     setIsPersonalized(true);
+    setDwellMs(settings.dwellMs);
+    dwellDetectorRef.current.setDwellMs(settings.dwellMs);
     if (streamRef.current?.setSettings) {
       streamRef.current.setSettings(settings);
     }
@@ -201,6 +318,17 @@ export default function App() {
       ) : null}
 
       <Pointer ref={pointerRef} />
+      <DwellRing
+        ref={ringRef}
+        progress={dwellUi.progress}
+        x={dwellUi.x}
+        y={dwellUi.y}
+        visible={
+          screen === "tracker" &&
+          dwellEnabled &&
+          debug.status === "Face detected"
+        }
+      />
 
       {screen === "home" ? (
         <section className="home-screen">
@@ -261,6 +389,13 @@ export default function App() {
             <button
               type="button"
               className="secondary-btn"
+              onClick={handleToggleDwell}
+            >
+              Dwell click: {dwellEnabled ? "on" : "off"}
+            </button>
+            <button
+              type="button"
+              className="secondary-btn"
               onClick={() => setScreen("home")}
             >
               Back
@@ -273,6 +408,7 @@ export default function App() {
             y={debug.y}
             confidence={debug.confidence}
             brightness={debug.brightness}
+            dwellMs={dwellMs}
             fps={debug.fps}
             status={debug.status}
             cameraName={cameraName}

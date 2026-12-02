@@ -237,6 +237,15 @@ body {
   z-index: 5;
 }
 
+.dwell-ring {
+  position: fixed;
+  width: 48px;
+  height: 48px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 4;
+}
+
 .debug-panel {
   position: fixed;
   left: 16px;
