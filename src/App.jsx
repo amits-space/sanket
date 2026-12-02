@@ -6,6 +6,7 @@ import Pointer from "./components/Pointer.jsx";
 import Calibrate from "./screens/Calibrate.jsx";
 import { DEFAULT_SETTINGS } from "./settings/defaults.js";
 import { detectDevice, loadSettings } from "./settings/settingsStore.js";
+import { getInstallHint } from "./pwa/installHint.js";
 import {
   loadParticipantCode,
   normalizeParticipantCode,
@@ -92,6 +93,14 @@ export default function App() {
   const lightingModeRef = useRef(lightingMode);
   const [lightingCondition, setLightingCondition] = useState(null);
   const lightingConditionRef = useRef(null);
+  const installPromptRef = useRef(null);
+  const [hasInstallPrompt, setHasInstallPrompt] = useState(false);
+  const [isStandalone, setIsStandalone] = useState(
+    () =>
+      window.matchMedia("(display-mode: standalone)").matches ||
+      Boolean(window.navigator.standalone)
+  );
+  const isIos = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
 
   const [participantInput, setParticipantInput] = useState(initialParticipant);
   const [participantId, setParticipantId] = useState(initialParticipant);
@@ -126,6 +135,33 @@ export default function App() {
       setDwellUi((prev) => (prev.progress === 0 ? prev : { ...prev, progress: 0 }));
     }
   }, [dwellEnabled]);
+
+  useEffect(() => {
+    // Listens for the browser install prompt and standalone installation events.
+    function handleBeforeInstallPrompt(event) {
+      event.preventDefault();
+      installPromptRef.current = event;
+      setHasInstallPrompt(true);
+    }
+
+    // Hides the install button once Sanket has been installed.
+    function handleAppInstalled() {
+      installPromptRef.current = null;
+      setHasInstallPrompt(false);
+      setIsStandalone(true);
+    }
+
+    window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
+    window.addEventListener("appinstalled", handleAppInstalled);
+
+    return () => {
+      window.removeEventListener(
+        "beforeinstallprompt",
+        handleBeforeInstallPrompt
+      );
+      window.removeEventListener("appinstalled", handleAppInstalled);
+    };
+  }, []);
 
   // Registers or clears the active screen's per-frame sample listener.
   const registerSampleListener = useCallback((fn) => {
@@ -280,6 +316,20 @@ export default function App() {
     };
   }, []);
 
+  // Prompts the user to install Sanket as a PWA and clears the saved prompt event.
+  const handleInstallClick = async () => {
+    const promptEvent = installPromptRef.current;
+    if (!promptEvent) {
+      return;
+    }
+    await promptEvent.prompt();
+    if (promptEvent.userChoice) {
+      await promptEvent.userChoice;
+    }
+    installPromptRef.current = null;
+    setHasInstallPrompt(false);
+  };
+
   // Toggles dwell selection on or off and saves the choice in localStorage.
   const handleToggleDwell = () => {
     setDwellEnabled((prev) => {
@@ -356,6 +406,12 @@ export default function App() {
     setScreen("tracker");
   };
 
+  const installHint = getInstallHint({
+    isStandalone,
+    isIos,
+    hasPrompt: hasInstallPrompt,
+  });
+
   return (
     <main className="app">
       <video
@@ -421,6 +477,20 @@ export default function App() {
               Calibrate
             </button>
           </div>
+          {installHint === "prompt" ? (
+            <button
+              type="button"
+              className="secondary-btn install-btn"
+              onClick={handleInstallClick}
+            >
+              Install Sanket
+            </button>
+          ) : null}
+          {installHint === "ios" ? (
+            <p className="install-note">
+              To install: tap Share, then Add to Home Screen.
+            </p>
+          ) : null}
         </section>
       ) : null}
 
