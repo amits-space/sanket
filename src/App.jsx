@@ -5,6 +5,7 @@ import LightingWarning from "./components/LightingWarning.jsx";
 import Pointer from "./components/Pointer.jsx";
 import Calibrate from "./screens/Calibrate.jsx";
 import { DEFAULT_SETTINGS } from "./settings/defaults.js";
+import { getDefaultMenuOpen, readMenuOpen, writeMenuOpen } from "./settings/menuState.js";
 import { detectDevice, loadSettings } from "./settings/settingsStore.js";
 import { getInstallHint } from "./pwa/installHint.js";
 import {
@@ -105,6 +106,9 @@ export default function App() {
   const [participantInput, setParticipantInput] = useState(initialParticipant);
   const [participantId, setParticipantId] = useState(initialParticipant);
   const [isPersonalized, setIsPersonalized] = useState(Boolean(initialSaved));
+  const [detailsOpen, setDetailsOpen] = useState(() =>
+    readMenuOpen(window.localStorage, device) ?? getDefaultMenuOpen(device)
+  );
   const [error, setError] = useState("");
   const [cameraName, setCameraName] = useState("Front camera");
   const [cameras, setCameras] = useState([]);
@@ -343,6 +347,15 @@ export default function App() {
     });
   };
 
+  // Toggles the expandable Details menu and saves the user's preference.
+  const handleToggleDetails = () => {
+    setDetailsOpen((prev) => {
+      const next = !prev;
+      writeMenuOpen(next, window.localStorage);
+      return next;
+    });
+  };
+
   // Toggles lighting-aware smoothing on or off and saves the choice in localStorage.
   const handleToggleLightingMode = () => {
     setLightingMode((prev) => {
@@ -539,6 +552,8 @@ export default function App() {
             lightingMode={lightingMode}
           />
           <DebugPanel
+            open={detailsOpen}
+            onToggle={handleToggleDetails}
             yaw={debug.yaw}
             pitch={debug.pitch}
             x={debug.x}
