@@ -14,10 +14,7 @@ import {
   normalizeParticipantCode,
   saveParticipantCode,
 } from "./study/participant.js";
-import {
-  createCenterGestureDetector,
-  GESTURE_RANGE_FRACTION,
-} from "./tracking/centerGesture.js";
+import { createCenterGestureDetector } from "./tracking/centerGesture.js";
 import { createDwellDetector } from "./tracking/dwellDetector.js";
 import {
   adjustSettingsForLighting,
@@ -105,12 +102,7 @@ export default function App() {
       rearmDistance: 60,
     })
   );
-  const gestureDetectorRef = useRef(
-    createCenterGestureDetector({
-      thresholdYaw: initialSettings.rangeYaw * GESTURE_RANGE_FRACTION,
-      thresholdPitch: initialSettings.rangePitch * GESTURE_RANGE_FRACTION,
-    })
-  );
+  const gestureDetectorRef = useRef(createCenterGestureDetector());
   const gestureTimerRef = useRef(null);
 
   const [screen, setScreen] = useState("home");
@@ -260,10 +252,6 @@ export default function App() {
       setIsPersonalized(Boolean(saved));
       setDwellMs(next.dwellMs);
       dwellDetectorRef.current.setDwellMs(next.dwellMs);
-      gestureDetectorRef.current.setThresholds({
-        thresholdYaw: next.rangeYaw * GESTURE_RANGE_FRACTION,
-        thresholdPitch: next.rangePitch * GESTURE_RANGE_FRACTION,
-      });
       pushEffectiveSettings();
     },
     [device, pushEffectiveSettings]
@@ -548,10 +536,6 @@ export default function App() {
     setIsPersonalized(true);
     setDwellMs(settings.dwellMs);
     dwellDetectorRef.current.setDwellMs(settings.dwellMs);
-    gestureDetectorRef.current.setThresholds({
-      thresholdYaw: settings.rangeYaw * GESTURE_RANGE_FRACTION,
-      thresholdPitch: settings.rangePitch * GESTURE_RANGE_FRACTION,
-    });
     pushEffectiveSettings();
     setScreen("tracker");
   };

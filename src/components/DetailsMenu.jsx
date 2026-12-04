@@ -79,7 +79,7 @@ export default function DetailsMenu({
           <p>Dwell: {dwellMs ? `${Math.round(dwellMs)} ms` : "--"}</p>
           <p>FPS: {fps}</p>
           {gestureStep > 0 ? (
-            <p>Gesture: {gestureStep} of 4</p>
+            <p>Gesture: {gestureStep} of 3</p>
           ) : null}
         </div>
       ) : null}

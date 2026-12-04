@@ -1,5 +1,6 @@
 import { DEFAULT_SETTINGS } from "../settings/defaults.js";
 import { detectFaceLandmarks, loadFaceLandmarker } from "./faceTracker.js";
+import { computeEyeAspectRatio } from "./eyeBlink.js";
 import { computeHeadPose } from "./headPose.js";
 import { createBrightnessSampler } from "./lighting.js";
 import { mapToScreen } from "./pointerMap.js";
@@ -168,6 +169,7 @@ export function createPointerStream(videoElement, onFrame, options = {}) {
         y: previousPointer.y,
         yaw: lastYaw,
         pitch: lastPitch,
+        ear: null,
         confidence: 0,
         brightness,
         timestamp,
@@ -176,6 +178,7 @@ export function createPointerStream(videoElement, onFrame, options = {}) {
     }
 
     const pose = computeHeadPose(landmarks);
+    const ear = computeEyeAspectRatio(landmarks);
     const point = mapToScreen(
       pose,
       previousPointer,
@@ -194,6 +197,7 @@ export function createPointerStream(videoElement, onFrame, options = {}) {
       y: point.y,
       yaw: pose.yaw,
       pitch: pose.pitch,
+      ear,
       confidence: 1,
       brightness,
       timestamp,

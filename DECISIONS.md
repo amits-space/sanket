@@ -62,8 +62,9 @@ Each dot is shown for `2500 ms`, and only samples between `1000 ms` and `2500 ms
 ## 12. Device-specific default head ranges
 - **`DEVICE_DEFAULT_RANGE` (`src/settings/defaults.js`):** Laptop keeps `{ rangeYaw: 0.3, rangePitch: 0.3 }`; phone uses `{ rangeYaw: 0.2, rangePitch: 0.2 }` because phones are held closer with a smaller screen. These are starting guesses to tune on a real device; saved calibration always overrides them.
 
-## 13. Head gesture to re-centre (`src/tracking/centerGesture.js`)
-- **Sequence and timing:** `LEFT → RIGHT → UP → DOWN` within `windowMs = 3000 ms`, followed by `cooldownMs = 2000 ms` so it cannot double-fire.
-- **Range-relative thresholds (`GESTURE_RANGE_FRACTION = 0.5`):** `thresholdYaw = 0.5 * rangeYaw` and `thresholdPitch = 0.5 * rangePitch` adapt automatically to device defaults and user calibration. All of these parameters (`0.5`, `3000 ms`, `2000 ms`) are design choices to tune on a real device.
-- **Paused while dwell is filling:** While the dwell ring is filling (`progress > 0`), the gesture detector is reset/paused so a user holding still to click does not accidentally trigger a re-centre.
-- **Session-only center & toggle default:** Recognising the gesture (or clicking **Center pointer**) updates only `centerYaw` and `centerPitch` in memory for the current session and never overwrites saved calibration. `sanket.gestureEnabled` defaults to `"true"` (on).
+## 13. Triple-blink gesture to re-centre (`src/tracking/eyeBlink.js`, `src/tracking/centerGesture.js`)
+- **Why switched from head turns:** Turning `LEFT → RIGHT → UP → DOWN` moves the head out of neutral right when the user wants to centre the pointer, whereas blinking 3 times lets the user keep their head still at the desired neutral pose.
+- **Eye Aspect Ratio (EAR) from existing landmarks:** Computes average vertical/horizontal eyelid ratio using MediaPipe landmarks `(33, 133, 159, 145)` and `(362, 263, 386, 374)`, exposed as `ear` on each tracker sample (`null` when no face is detected).
+- **Thresholds and timing:** `closeThreshold = 0.2`, `openThreshold = 0.23` (hysteresis to avoid double-counting), `requiredBlinks = 3` within `windowMs = 3000 ms`, `maxBlinkMs = 800 ms` (ignores long eye closures), and `cooldownMs = 2000 ms`. All of these parameters are design choices to tune on a real device.
+- **Paused while dwell is filling:** While the dwell ring is filling (`progress > 0`), the blink counter is reset/paused so natural blinking while dwelling on a button does not re-centre mid-click.
+- **Session-only center & toggle default:** Recognising the triple blink (or clicking **Center pointer**) updates only `centerYaw` and `centerPitch` in memory for the current session and never overwrites saved calibration. `sanket.gestureEnabled` defaults to `"true"` (on).

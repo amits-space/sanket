@@ -49,7 +49,7 @@ Fill in each box by hand after deploying the HTTPS preview to Vercel.
 - [ ] Phone portrait (390 x 844): the Details header does not overlap the title, label, buttons or preview; the menu opens and closes; inside it, the status line, camera dropdown and numbers are all readable — Result: _______________
 - [ ] Phone landscape (844 x 390): the same checks; controls are reachable without zooming — Result: _______________
 - [ ] Laptop (wide): the Details menu starts open; camera dropdown still switches cameras — Result: _______________
-- [ ] Gesture on a laptop: LEFT, RIGHT, UP, DOWN within about 3 seconds re-centres the arrow, and "Pointer re-centred" appears — Result: _______________
-- [ ] Gesture on a phone: LEFT, RIGHT, UP, DOWN within about 3 seconds re-centres the arrow, and "Pointer re-centred" appears — Result: _______________
+- [ ] Gesture on a laptop: blinking 3 times within about 3 seconds re-centres the arrow, and "Pointer re-centred" appears — Result: _______________
+- [ ] Gesture on a phone: blinking 3 times within about 3 seconds re-centres the arrow, and "Pointer re-centred" appears — Result: _______________
 - [ ] Gesture toggle off: the gesture does nothing — Result: _______________
 - [ ] Dwell click still works after the layout change — Result: _______________

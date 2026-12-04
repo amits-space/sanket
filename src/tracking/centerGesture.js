@@ -1,117 +1,70 @@
-export const GESTURE_RANGE_FRACTION = 0.5;
+export const BLINK_CLOSE_THRESHOLD = 0.2;
+export const BLINK_OPEN_THRESHOLD = 0.23;
+export const REQUIRED_BLINKS = 3;
 
-// Creates a detector for the deliberate LEFT, RIGHT, UP, DOWN head re-centre gesture.
+// Creates a detector that recognises three deliberate blinks within a time window to re-centre the pointer.
 export function createCenterGestureDetector({
-  thresholdYaw = 0.15,
-  thresholdPitch = 0.15,
+  closeThreshold = BLINK_CLOSE_THRESHOLD,
+  openThreshold = BLINK_OPEN_THRESHOLD,
+  requiredBlinks = REQUIRED_BLINKS,
   windowMs = 3000,
+  maxBlinkMs = 800,
   cooldownMs = 2000,
 } = {}) {
-  let activeThresholdYaw = Math.max(0.01, thresholdYaw);
-  let activeThresholdPitch = Math.max(0.01, thresholdPitch);
-  let neutral = null;
-  let step = 0;
-  let gestureStartTime = 0;
+  let eyesClosed = false;
+  let closedAt = 0;
+  let blinkTimes = [];
   let cooldownUntil = -Infinity;
 
-  // Resets the in-progress gesture sequence back to idle.
+  // Resets all in-progress blink counts and eye-closure state.
   function reset() {
-    neutral = null;
-    step = 0;
-    gestureStartTime = 0;
+    eyesClosed = false;
+    closedAt = 0;
+    blinkTimes = [];
   }
 
-  // Updates the yaw and pitch thresholds when active pointer settings change.
-  function setThresholds({ thresholdYaw: nextYaw, thresholdPitch: nextPitch }) {
-    if (Number.isFinite(nextYaw)) {
-      activeThresholdYaw = Math.max(0.01, nextYaw);
-    }
-    if (Number.isFinite(nextPitch)) {
-      activeThresholdPitch = Math.max(0.01, nextPitch);
-    }
-  }
-
-  // Checks one sample against the LEFT -> RIGHT -> UP -> DOWN sequence and returns status.
+  // Updates eye state from sample.ear and returns { recognised, step }.
   function update(sample, timestamp) {
     if (
       !sample ||
       sample.confidence <= 0 ||
-      !Number.isFinite(sample.yaw) ||
-      !Number.isFinite(sample.pitch)
+      !Number.isFinite(sample.ear)
     ) {
-      return { recognised: false, step };
+      return { recognised: false, step: blinkTimes.length };
     }
 
     if (timestamp < cooldownUntil) {
       return { recognised: false, step: 0 };
     }
 
-    if (step > 0 && timestamp - gestureStartTime > windowMs) {
-      reset();
-      return { recognised: false, step: 0 };
+    // Drop old blinks outside the active time window.
+    blinkTimes = blinkTimes.filter((t) => timestamp - t <= windowMs);
+
+    if (!eyesClosed) {
+      if (sample.ear < closeThreshold) {
+        eyesClosed = true;
+        closedAt = timestamp;
+      }
+      return { recognised: false, step: blinkTimes.length };
     }
 
-    if (!neutral) {
-      neutral = { yaw: sample.yaw, pitch: sample.pitch };
-      return { recognised: false, step: 0 };
+    if (sample.ear >= openThreshold) {
+      const closedDuration = timestamp - closedAt;
+      eyesClosed = false;
+      closedAt = 0;
+
+      if (closedDuration <= maxBlinkMs) {
+        blinkTimes.push(timestamp);
+        if (blinkTimes.length >= requiredBlinks) {
+          cooldownUntil = timestamp + cooldownMs;
+          reset();
+          return { recognised: true };
+        }
+      }
     }
 
-    const dyaw = sample.yaw - neutral.yaw;
-    const dpitch = sample.pitch - neutral.pitch;
-
-    const isLeft = dyaw < -activeThresholdYaw;
-    const isRight = dyaw > activeThresholdYaw;
-    const isUp = dpitch > activeThresholdPitch;
-    const isDown = dpitch < -activeThresholdPitch;
-
-    if (step === 0) {
-      if (isLeft && !isUp && !isDown) {
-        step = 1;
-        gestureStartTime = timestamp;
-      }
-      return { recognised: false, step };
-    }
-
-    if (step === 1) {
-      if (isUp || isDown) {
-        step = 0;
-        gestureStartTime = 0;
-        return { recognised: false, step: 0 };
-      }
-      if (isRight) {
-        step = 2;
-      }
-      return { recognised: false, step };
-    }
-
-    if (step === 2) {
-      if (isLeft || isDown) {
-        step = 0;
-        gestureStartTime = 0;
-        return { recognised: false, step: 0 };
-      }
-      if (isUp) {
-        step = 3;
-      }
-      return { recognised: false, step };
-    }
-
-    if (step === 3) {
-      if (isLeft || isRight) {
-        step = 0;
-        gestureStartTime = 0;
-        return { recognised: false, step: 0 };
-      }
-      if (isDown) {
-        cooldownUntil = timestamp + cooldownMs;
-        reset();
-        return { recognised: true };
-      }
-      return { recognised: false, step };
-    }
-
-    return { recognised: false, step };
+    return { recognised: false, step: blinkTimes.length };
   }
 
-  return { update, reset, setThresholds };
+  return { update, reset };
 }
