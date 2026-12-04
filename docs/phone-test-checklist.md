@@ -53,3 +53,13 @@ Fill in each box by hand after deploying the HTTPS preview to Vercel.
 - [ ] Gesture on a phone: blinking 3 times within about 3 seconds re-centres the arrow, and "Pointer re-centred" appears — Result: _______________
 - [ ] Gesture toggle off: the gesture does nothing — Result: _______________
 - [ ] Dwell click still works after the layout change — Result: _______________
+
+## Phase 4 study checks
+- [ ] A test participant (for example P99) runs one full laptop session with the default condition, then the personalized condition after calibration — Result: _______________
+- [ ] The same participant runs the phone session — Result: _______________
+- [ ] Trials CSV opens in Excel with one row per selection (18 per block) — Result: _______________
+- [ ] Blocks CSV has the expected number of rows — Result: _______________
+- [ ] SUS score is between 0 and 100 — Result: _______________
+- [ ] Resume: closing the app mid-session and reopening with the same code continues from the saved state — Result: _______________
+- [ ] Consent is required before the first block — Result: _______________
+- [ ] Clear participant data removes that participant only — Result: _______________
