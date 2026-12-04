@@ -4,7 +4,7 @@ import DwellRing, { DWELL_RING_OFFSET } from "./components/DwellRing.jsx";
 import LightingWarning from "./components/LightingWarning.jsx";
 import Pointer from "./components/Pointer.jsx";
 import Calibrate from "./screens/Calibrate.jsx";
-import { DEFAULT_SETTINGS } from "./settings/defaults.js";
+import { getDefaultSettingsFor } from "./settings/defaults.js";
 import { getDeviceProfile, getScaleForDevice } from "./settings/deviceProfile.js";
 import { getDefaultMenuOpen, readMenuOpen, writeMenuOpen } from "./settings/menuState.js";
 import { loadSettings } from "./settings/settingsStore.js";
@@ -65,7 +65,7 @@ export default function App() {
   const initialProfile = getDeviceProfile(window);
   const device = initialProfile.kind;
   const initialSaved = loadSettings(initialParticipant, device);
-  const initialSettings = initialSaved || DEFAULT_SETTINGS;
+  const initialSettings = initialSaved || getDefaultSettingsFor(device);
 
   const [deviceProfile, setDeviceProfile] = useState(initialProfile);
 
@@ -216,7 +216,7 @@ export default function App() {
   const applyParticipantSettings = useCallback(
     (code) => {
       const saved = loadSettings(code, device);
-      const next = saved || DEFAULT_SETTINGS;
+      const next = saved || getDefaultSettingsFor(device);
       settingsRef.current = next;
       setIsPersonalized(Boolean(saved));
       setDwellMs(next.dwellMs);

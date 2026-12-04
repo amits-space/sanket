@@ -1,3 +1,9 @@
+// Default range guesses by device before calibration replaces them with measured values.
+export const DEVICE_DEFAULT_RANGE = {
+  laptop: { rangeYaw: 0.3, rangePitch: 0.3 },
+  phone: { rangeYaw: 0.2, rangePitch: 0.2 },
+};
+
 // Default pointer and dwell settings used before calibration or in the baseline condition.
 // centerPitch defaults to -0.35 because the nose tip sits below the eye line in a neutral pose.
 export const DEFAULT_SETTINGS = {
@@ -16,4 +22,10 @@ export function createDefaultSettings(overrides = {}) {
     ...DEFAULT_SETTINGS,
     ...overrides,
   };
+}
+
+// Returns default settings with the device-specific head movement range applied.
+export function getDefaultSettingsFor(kind) {
+  const range = DEVICE_DEFAULT_RANGE[kind] || DEVICE_DEFAULT_RANGE.laptop;
+  return createDefaultSettings(range);
 }
