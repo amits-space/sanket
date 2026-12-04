@@ -30,11 +30,12 @@ describe("createDwellDetector", () => {
     });
   });
 
-  it("resets progress when moving outside the dwell radius", () => {
+  it("resets progress when moving outside the dwell radius (with no grace period)", () => {
     const detector = createDwellDetector({
       radius: 40,
       dwellMs: 1000,
       rearmDistance: 60,
+      graceMs: 0,
     });
 
     // t = 0: anchor at (100, 100) -> progress 0
@@ -42,7 +43,7 @@ describe("createDwellDetector", () => {
     // t = 600: within radius -> progress 0.6
     expect(detector.update({ x: 110, y: 100 }, 600).progress).toBeCloseTo(0.6);
 
-    // t = 700: move 50 px away (> 40 px radius) -> resets to progress 0
+    // t = 700: move 50 px away (> 40 px radius) with graceMs 0 -> resets to progress 0
     expect(detector.update({ x: 150, y: 100 }, 700)).toEqual({
       progress: 0,
       clicked: false,
@@ -50,6 +51,92 @@ describe("createDwellDetector", () => {
 
     // t = 1200: 500 ms since new anchor at t = 700 -> progress 0.5
     expect(detector.update({ x: 150, y: 100 }, 1200).progress).toBeCloseTo(0.5);
+  });
+
+  it("keeps progress during a brief jitter outside the radius and clicks when returning to the anchor", () => {
+    const detector = createDwellDetector({
+      radius: 40,
+      dwellMs: 1000,
+      rearmDistance: 60,
+      graceMs: 300,
+    });
+
+    // t = 0: anchor at (100, 100) -> progress 0
+    expect(detector.update({ x: 100, y: 100 }, 0)).toEqual({
+      progress: 0,
+      clicked: false,
+    });
+    // t = 500: inside radius -> progress 0.5
+    expect(detector.update({ x: 100, y: 100 }, 500)).toEqual({
+      progress: 0.5,
+      clicked: false,
+    });
+    // t = 600: outside at (200, 100), 100 ms since lastInside (500) < 300 -> keeps progress 0.5
+    expect(detector.update({ x: 200, y: 100 }, 600)).toEqual({
+      progress: 0.5,
+      clicked: false,
+    });
+    // t = 800: back at (100, 100) -> progress continues from anchor at 0 -> 0.8
+    expect(detector.update({ x: 100, y: 100 }, 800)).toEqual({
+      progress: 0.8,
+      clicked: false,
+    });
+    // t = 1000: at (100, 100) -> progress 1, clicked true at (100, 100)
+    expect(detector.update({ x: 100, y: 100 }, 1000)).toEqual({
+      progress: 1,
+      clicked: true,
+      x: 100,
+      y: 100,
+    });
+  });
+
+  it("does not click while outside the radius within the grace period even when dwell time is up", () => {
+    const detector = createDwellDetector({
+      radius: 40,
+      dwellMs: 1000,
+      rearmDistance: 60,
+      graceMs: 300,
+    });
+
+    // t = 0: anchor at (100, 100)
+    detector.update({ x: 100, y: 100 }, 0);
+    // t = 850: inside -> progress 0.85, lastInsideTime = 850
+    expect(detector.update({ x: 100, y: 100 }, 850)).toEqual({
+      progress: 0.85,
+      clicked: false,
+    });
+    // t = 1050: dwell time elapsed, but outside at (200, 100) within grace (200 < 300) -> progress 0.85, clicked false
+    expect(detector.update({ x: 200, y: 100 }, 1050)).toEqual({
+      progress: 0.85,
+      clicked: false,
+    });
+  });
+
+  it("resets to progress 0 at the new point after staying outside longer than graceMs", () => {
+    const detector = createDwellDetector({
+      radius: 40,
+      dwellMs: 1000,
+      rearmDistance: 60,
+      graceMs: 300,
+    });
+
+    // t = 0: anchor at (100, 100)
+    detector.update({ x: 100, y: 100 }, 0);
+    // t = 500: inside -> progress 0.5, lastInsideTime = 500
+    expect(detector.update({ x: 100, y: 100 }, 500)).toEqual({
+      progress: 0.5,
+      clicked: false,
+    });
+    // t = 900: outside at (200, 100) for 400 ms (>= 300 ms graceMs) -> resets to progress 0 at (200, 100)
+    expect(detector.update({ x: 200, y: 100 }, 900)).toEqual({
+      progress: 0,
+      clicked: false,
+    });
+    // t = 1400: 500 ms at new anchor (200, 100) -> progress 0.5
+    expect(detector.update({ x: 200, y: 100 }, 1400)).toEqual({
+      progress: 0.5,
+      clicked: false,
+    });
   });
 
   it("does not fire again while staying near the click point and requires rearmDistance", () => {

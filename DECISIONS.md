@@ -82,3 +82,8 @@ Each dot is shown for `2500 ms`, and only samples between `1000 ms` and `2500 ms
 - **Lighting warning hidden during tapping:** `LightingWarning` is hidden during tapping blocks so on-screen banners do not distract participants or alter behaviour, while `lightingCondition` continues to be logged on every trial.
 - **Partial block discard on resume:** Trials for a block are committed to `localStorage` only once all 18 selections finish; leaving mid-block discards the partial block and restarts that block cleanly when resumed.
 - **Participant reset scope:** Clearing a participant on `Results.jsx` removes their trials, study state, consent, and SUS scores, and leaves saved calibration settings intact unless the separate calibration checkbox is ticked.
+
+## Dwell ring fix
+- **Root cause:** The tapping effect in `src/screens/Tapping.jsx` previously depended on values recreated every render (`baseSettings` and `recordSelection`), so each 100 ms ring progress re-render tore down the listener and created a new dwell detector at `0`. Storing those values in `latestRef` and narrowing dependencies to `[stage, block.lightingMode, block.pointerMethod]` (plus `[]` on the unmount cleanup effect) keeps the dwell detector alive for the full block.
+- **Grace period (`graceMs = 300 ms`):** Brief excursions outside the `40 px` dwell radius shorter than `300 ms` preserve `lastProgress` and the existing anchor instead of resetting immediately — a design choice to tune on a real device.
+- **No click outside radius:** While the pointer is outside the dwell radius during the grace period, `createDwellDetector` never fires a click, even if `dwellMs` has elapsed.

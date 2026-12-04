@@ -41,6 +41,7 @@ export default function Tapping({
   const trialIndexRef = useRef(0);
   const trialStartRef = useRef(0);
   const dwellDetectorRef = useRef(null);
+  const latestRef = useRef(null);
 
   const needsCalibration =
     block.condition === "personalized" && !savedCalibration;
@@ -64,12 +65,13 @@ export default function Tapping({
   // Restores pointer visibility and clears listeners when leaving the tapping screen.
   useEffect(() => {
     return () => {
+      const { registerSampleListener, onSetHidePointer } = latestRef.current;
       registerSampleListener(null);
       if (onSetHidePointer) {
         onSetHidePointer(false);
       }
     };
-  }, [registerSampleListener, onSetHidePointer]);
+  }, []);
 
   // Records one selection (hit or miss), advances to the next target, or finishes the block.
   const recordSelection = useCallback(
@@ -163,8 +165,26 @@ export default function Tapping({
     ]
   );
 
+  latestRef.current = {
+    baseSettings,
+    applySettings,
+    recordSelection,
+    registerSampleListener,
+    onSetHidePointer,
+    lightingConditionRef,
+  };
+
   // Connects head-pointer dwell selection and dynamic lighting adjustment while a head block runs.
   useEffect(() => {
+    const {
+      baseSettings,
+      applySettings,
+      recordSelection,
+      registerSampleListener,
+      onSetHidePointer,
+      lightingConditionRef,
+    } = latestRef.current;
+
     if (stage !== "running") {
       return undefined;
     }
@@ -256,17 +276,7 @@ export default function Tapping({
     return () => {
       registerSampleListener(null);
     };
-  }, [
-    applySettings,
-    baseSettings,
-    block.lightingMode,
-    block.pointerMethod,
-    lightingConditionRef,
-    onSetHidePointer,
-    recordSelection,
-    registerSampleListener,
-    stage,
-  ]);
+  }, [stage, block.lightingMode, block.pointerMethod]);
 
   // Starts the 18-trial tapping block and records the initial start time.
   const handleStartBlock = () => {
