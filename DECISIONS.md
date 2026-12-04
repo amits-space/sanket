@@ -53,3 +53,17 @@ Each dot is shown for `2500 ms`, and only samples between `1000 ms` and `2500 ms
 - **Plugin version `2.0.0`:** Checked `npm view vite-plugin-pwa peerDependencies`; `2.0.0` is the newest release supporting Vite `6.x` (`^3.1.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 ...`).
 - **Service worker disabled in development (`devOptions: { enabled: false }`):** Prevents stale cached modules from interfering with Vite HMR while developing.
 - **Silent next-visit refresh:** `registerSW` uses `onNeedRefresh` with `updateSW(false)` so updates apply cleanly on the next visit without interrupting an active tracking session with pop-ups.
+
+## 11. Expandable Details menu and responsive layout (Phase 3.5)
+- **Details menu default state (`sanket.detailsOpen`):** Closed by default on phones (`false`) to preserve small-screen space for controls, and open by default on laptops (`true`). The user's last toggle choice is persisted in `localStorage`.
+- **UI and pointer scales (`src/settings/deviceProfile.js`):** `PHONE_UI_SCALE = 1.15`, `PHONE_POINTER_SCALE = 1.25`, `LAPTOP_UI_SCALE = 1`, `LAPTOP_POINTER_SCALE = 1`, and `NARROW_WIDTH_PX = 700` (controls switch to a 2-column grid below `700 px`). These are design choices to tune on a real device, not measured values.
+- **Phone preview and menu spacing:** On phones, `.camera-preview` shrinks to `120 × 90 px` in the bottom-right corner and `.details-menu` reserves `132 px` on the right so they sit side by side without overlap.
+
+## 12. Device-specific default head ranges
+- **`DEVICE_DEFAULT_RANGE` (`src/settings/defaults.js`):** Laptop keeps `{ rangeYaw: 0.3, rangePitch: 0.3 }`; phone uses `{ rangeYaw: 0.2, rangePitch: 0.2 }` because phones are held closer with a smaller screen. These are starting guesses to tune on a real device; saved calibration always overrides them.
+
+## 13. Head gesture to re-centre (`src/tracking/centerGesture.js`)
+- **Sequence and timing:** `LEFT → RIGHT → UP → DOWN` within `windowMs = 3000 ms`, followed by `cooldownMs = 2000 ms` so it cannot double-fire.
+- **Range-relative thresholds (`GESTURE_RANGE_FRACTION = 0.5`):** `thresholdYaw = 0.5 * rangeYaw` and `thresholdPitch = 0.5 * rangePitch` adapt automatically to device defaults and user calibration. All of these parameters (`0.5`, `3000 ms`, `2000 ms`) are design choices to tune on a real device.
+- **Paused while dwell is filling:** While the dwell ring is filling (`progress > 0`), the gesture detector is reset/paused so a user holding still to click does not accidentally trigger a re-centre.
+- **Session-only center & toggle default:** Recognising the gesture (or clicking **Center pointer**) updates only `centerYaw` and `centerPitch` in memory for the current session and never overwrites saved calibration. `sanket.gestureEnabled` defaults to `"true"` (on).
