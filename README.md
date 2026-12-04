@@ -44,6 +44,16 @@ npm run build
   - **iOS Safari**: Follow the Home screen note: tap **Share**, then **Add to Home Screen**. (iOS does not fire `beforeinstallprompt` and may display standalone apps slightly differently.)
 - **Offline use**: After one online visit, the app shell loads offline via the service worker. MediaPipe WASM and face model files are also cached on first load (`mediapipe-assets`), though starting the camera offline can still fail if those remote model files were not cached during an earlier online visit.
 
+## Study (Phase 4)
+
+- **Study design**: Each participant completes two sessions under the same code (for example `P01`): one on laptop and one on phone. Odd participant codes run `laptop` then `phone`, and `default` before `personalized`; even codes run the opposite order. Normal-light blocks use `medium` difficulty (`18` selections = 2 rounds of 9 targets). On laptop, the researcher can optionally switch on dim-light blocks (`lighting mode off` vs `on`) and a `mouse` baseline block.
+- **Running a participant**:
+  1. Tap **Study** on the Home screen and enter a participant code (re-entering an existing code resumes their saved progress).
+  2. Complete the **Consent** sheet (asked once per participant code) and confirm the **Device Check** orientation.
+  3. Complete each tapping block in order. Personalized blocks prompt for **Calibrate first** if no calibration is saved for that participant and device. Leaving mid-block discards that incomplete block so it restarts cleanly on resume.
+  4. Complete the 10-item **SUS** questionnaire at the end of the session.
+- **Exporting data**: Tap **Results** on the Home screen, choose a participant code or **All participants**, inspect the block metrics and SUS scores, and use **Download trials CSV**, **Download blocks CSV**, or **Download SUS CSV**. Use **Clear this participant's data** (with confirmation) to remove one participant's study records.
+
 ## Deploy to Vercel
 
 1. Push this repository to GitHub.
