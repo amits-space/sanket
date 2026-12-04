@@ -5,8 +5,8 @@ const Pointer = forwardRef(function Pointer(_, ref) {
   return (
     <div ref={ref} className="pointer" aria-hidden="true">
       <svg
-        width="24"
-        height="32"
+        width="100%"
+        height="100%"
         viewBox="0 0 24 32"
         style={{ display: "block", overflow: "visible" }}
       >

@@ -1,3 +1,8 @@
+:root {
+  --ui-scale: 1;
+  --pointer-scale: 1;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -7,7 +12,9 @@ body,
 #root {
   margin: 0;
   width: 100%;
-  height: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: hidden;
 }
 
 body {
@@ -17,44 +24,33 @@ body {
 }
 
 .app {
-  min-height: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  overflow-x: hidden;
 }
 
 .app h1 {
-  margin: 16px;
-  font-size: 28px;
+  margin: 0;
+  font-size: calc(28px * var(--ui-scale, 1));
   font-weight: 600;
-}
-
-.center-button {
-  margin: 0 16px 12px;
-  padding: 10px 16px;
-  font-size: 16px;
-  font-weight: 600;
-  color: #111111;
-  background: #f5f5f5;
-  border: none;
-  border-radius: 8px;
-  cursor: pointer;
-}
-
-.center-button:hover {
-  background: #d4d4d4;
 }
 
 .home-screen,
 .calibrate-screen {
-  min-height: 100vh;
+  min-height: calc(100vh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  min-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 24px;
+  padding: 24px 16px;
   text-align: center;
 }
 
 .lead-text {
-  font-size: 18px;
+  font-size: calc(18px * var(--ui-scale, 1));
   color: #d4d4d4;
   margin: 8px 0 20px;
 }
@@ -64,18 +60,19 @@ body {
   flex-direction: column;
   gap: 8px;
   margin-bottom: 24px;
-  font-size: 16px;
+  font-size: calc(16px * var(--ui-scale, 1));
 }
 
 .participant-box input {
   padding: 10px 14px;
-  font-size: 18px;
+  font-size: calc(18px * var(--ui-scale, 1));
   text-align: center;
   border-radius: 8px;
   border: 1px solid #555555;
   background: #1f1f1f;
   color: #f5f5f5;
   width: 180px;
+  min-height: 48px;
 }
 
 .home-buttons,
@@ -87,36 +84,83 @@ body {
   align-items: center;
 }
 
-.tracker-screen .button-row {
-  justify-content: flex-start;
-  margin: 0 16px;
+.tracker-screen {
+  min-height: calc(100vh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  min-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 16px;
+  gap: 16px;
 }
 
-.tracker-screen .button-row .center-button {
-  margin: 0;
+.tracker-top {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
+.tracker-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.tracker-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+body.laptop .tracker-header,
+body.laptop .tracker-controls {
+  padding-right: 244px;
+}
+
+.tracker-screen.narrow .tracker-controls,
+body.phone .tracker-screen.narrow .tracker-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+
+.tracker-screen.narrow .tracker-controls button {
+  min-height: 48px;
+  width: 100%;
+  padding: 10px 12px;
+  font-size: calc(15px * var(--ui-scale, 1));
+  white-space: normal;
+  line-height: 1.2;
+}
+
+.center-button,
 .primary-btn,
 .secondary-btn {
-  padding: 12px 22px;
-  font-size: 17px;
+  min-height: 44px;
+  padding: 10px 18px;
+  font-size: calc(16px * var(--ui-scale, 1));
   font-weight: 600;
   border: none;
   border-radius: 8px;
   cursor: pointer;
 }
 
-.large-btn {
-  min-width: 160px;
-  padding: 16px 28px;
-  font-size: 20px;
+body.phone .center-button,
+body.phone .primary-btn,
+body.phone .secondary-btn {
+  min-height: 48px;
 }
 
+.center-button,
 .primary-btn {
   background: #f5f5f5;
   color: #111111;
 }
 
+.center-button:hover,
 .primary-btn:hover {
   background: #d4d4d4;
 }
@@ -131,16 +175,15 @@ body {
   background: #3a3a3a;
 }
 
-.top-bar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
+.large-btn {
+  min-width: 160px;
+  padding: 16px 28px;
+  font-size: calc(20px * var(--ui-scale, 1));
 }
 
 .settings-badge {
   padding: 6px 12px;
-  font-size: 15px;
+  font-size: calc(14px * var(--ui-scale, 1));
   background: #1f2937;
   border: 1px solid #4b5563;
   border-radius: 999px;
@@ -163,11 +206,11 @@ body {
 
 .calibration-label {
   position: fixed;
-  top: 20px;
+  top: calc(20px + env(safe-area-inset-top, 0px));
   left: 50%;
   transform: translateX(-50%);
   margin: 0;
-  font-size: 20px;
+  font-size: calc(20px * var(--ui-scale, 1));
   font-weight: 600;
 }
 
@@ -203,13 +246,12 @@ body {
 }
 
 .lighting-warning {
-  margin: 12px 16px 0;
   max-width: 520px;
   padding: 12px 16px;
   background: rgba(120, 53, 15, 0.92);
   border: 1px solid #fbbf24;
   border-radius: 8px;
-  font-size: 16px;
+  font-size: calc(15px * var(--ui-scale, 1));
   line-height: 1.4;
 }
 
@@ -222,19 +264,30 @@ body {
   color: #fde68a;
 }
 
+.gesture-banner {
+  max-width: 320px;
+  margin: 0;
+  padding: 10px 14px;
+  background: rgba(20, 83, 45, 0.92);
+  border: 1px solid #4ade80;
+  border-radius: 8px;
+  font-size: calc(15px * var(--ui-scale, 1));
+  font-weight: 600;
+}
+
 .install-btn {
   margin-top: 20px;
 }
 
 .install-note {
   margin-top: 18px;
-  font-size: 16px;
+  font-size: calc(16px * var(--ui-scale, 1));
   color: #d4d4d4;
 }
 
 .camera-preview {
   position: fixed;
-  top: 16px;
+  top: calc(16px + env(safe-area-inset-top, 0px));
   right: 16px;
   width: 220px;
   height: 165px;
@@ -244,6 +297,14 @@ body {
   border-radius: 8px;
   transform: scaleX(-1);
   z-index: 2;
+}
+
+body.phone .camera-preview {
+  top: auto;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  right: 12px;
+  width: 120px;
+  height: 90px;
 }
 
 .camera-preview-hidden {
@@ -260,8 +321,8 @@ body {
   position: fixed;
   left: 50%;
   top: 50%;
-  width: 24px;
-  height: 32px;
+  width: calc(24px * var(--pointer-scale, 1));
+  height: calc(32px * var(--pointer-scale, 1));
   transform: none;
   pointer-events: none;
   z-index: 5;
@@ -279,7 +340,7 @@ body {
 .details-menu {
   position: fixed;
   left: 16px;
-  bottom: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   width: min(320px, calc(100vw - 32px));
   max-width: 320px;
   background: rgba(0, 0, 0, 0.85);
@@ -287,6 +348,12 @@ body {
   border-radius: 8px;
   z-index: 3;
   overflow: hidden;
+}
+
+body.phone .details-menu {
+  position: static;
+  width: calc(100% - 132px);
+  max-width: none;
 }
 
 .details-toggle {
@@ -299,9 +366,13 @@ body {
   background: #1a1a1a;
   color: #f5f5f5;
   border: none;
-  font-size: 16px;
+  font-size: calc(16px * var(--ui-scale, 1));
   font-weight: 600;
   cursor: pointer;
+}
+
+body.phone .details-toggle {
+  min-height: 48px;
 }
 
 .details-toggle:hover {
@@ -320,6 +391,11 @@ body {
 .details-body {
   padding: 10px 14px 12px;
   border-top: 1px solid #333333;
+}
+
+body.phone .details-body {
+  max-height: 45dvh;
+  overflow-y: auto;
 }
 
 .details-body p {
@@ -370,7 +446,7 @@ body {
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  max-width: 420px;
+  max-width: min(420px, calc(100vw - 32px));
   margin: 0;
   padding: 16px 20px;
   background: #7f1d1d;
@@ -383,7 +459,7 @@ body {
 
 .status-banner {
   position: fixed;
-  top: 16px;
+  top: calc(16px + env(safe-area-inset-top, 0px));
   left: 50%;
   transform: translateX(-50%);
   margin: 0;
@@ -394,4 +470,10 @@ body {
   font-size: 16px;
   font-weight: 600;
   z-index: 4;
+}
+
+.tracker-status-banner {
+  position: static;
+  transform: none;
+  align-self: flex-start;
 }

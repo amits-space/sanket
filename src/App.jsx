@@ -5,8 +5,9 @@ import LightingWarning from "./components/LightingWarning.jsx";
 import Pointer from "./components/Pointer.jsx";
 import Calibrate from "./screens/Calibrate.jsx";
 import { DEFAULT_SETTINGS } from "./settings/defaults.js";
+import { getDeviceProfile, getScaleForDevice } from "./settings/deviceProfile.js";
 import { getDefaultMenuOpen, readMenuOpen, writeMenuOpen } from "./settings/menuState.js";
-import { detectDevice, loadSettings } from "./settings/settingsStore.js";
+import { loadSettings } from "./settings/settingsStore.js";
 import { getInstallHint } from "./pwa/installHint.js";
 import {
   loadParticipantCode,
@@ -61,9 +62,12 @@ function triggerDwellClick(x, y) {
 // Owns the single shared camera stream and switches between Home, Tracker, and Calibrate screens.
 export default function App() {
   const initialParticipant = loadParticipantCode();
-  const device = detectDevice();
+  const initialProfile = getDeviceProfile(window);
+  const device = initialProfile.kind;
   const initialSaved = loadSettings(initialParticipant, device);
   const initialSettings = initialSaved || DEFAULT_SETTINGS;
+
+  const [deviceProfile, setDeviceProfile] = useState(initialProfile);
 
   const videoRef = useRef(null);
   const pointerRef = useRef(null);
@@ -123,6 +127,29 @@ export default function App() {
     fps: 0,
     status: "Starting camera...",
   });
+
+  useEffect(() => {
+    // Applies device body class and CSS scale variables and updates profile on resize.
+    function syncProfile() {
+      const next = getDeviceProfile(window);
+      setDeviceProfile(next);
+      document.body.classList.remove("phone", "laptop");
+      document.body.classList.add(next.kind);
+      const { uiScale, pointerScale } = getScaleForDevice(next.kind);
+      document.documentElement.style.setProperty("--ui-scale", String(uiScale));
+      document.documentElement.style.setProperty(
+        "--pointer-scale",
+        String(pointerScale)
+      );
+    }
+
+    syncProfile();
+    window.addEventListener("resize", syncProfile);
+    return () => {
+      window.removeEventListener("resize", syncProfile);
+      document.body.classList.remove("phone", "laptop");
+    };
+  }, []);
 
   useEffect(() => {
     screenRef.current = screen;
@@ -438,7 +465,7 @@ export default function App() {
       />
 
       {error ? <p className="error-banner">{error}</p> : null}
-      {!error && debug.status === "No face detected" ? (
+      {!error && screen !== "tracker" && debug.status === "No face detected" ? (
         <p className="status-banner">No face detected</p>
       ) : null}
 
@@ -508,49 +535,62 @@ export default function App() {
       ) : null}
 
       {screen === "tracker" ? (
-        <section className="tracker-screen">
-          <div className="top-bar">
-            <h1>Sanket</h1>
-            <span className="settings-badge">
-              {isPersonalized
-                ? `Settings: personalized (${participantId})`
-                : "Settings: default"}
-            </span>
+        <section
+          className={
+            deviceProfile.isNarrow
+              ? "tracker-screen narrow"
+              : "tracker-screen"
+          }
+        >
+          <div className="tracker-top">
+            <div className="tracker-header">
+              <h1>Sanket</h1>
+              <span className="settings-badge">
+                {isPersonalized
+                  ? `Settings: personalized (${participantId})`
+                  : "Settings: default"}
+              </span>
+            </div>
+            <div className="tracker-controls">
+              <button
+                type="button"
+                className="center-button"
+                onClick={handleCenterPointer}
+              >
+                Center pointer
+              </button>
+              <button
+                type="button"
+                className="secondary-btn"
+                onClick={handleToggleDwell}
+              >
+                Dwell click: {dwellEnabled ? "on" : "off"}
+              </button>
+              <button
+                type="button"
+                className="secondary-btn"
+                onClick={handleToggleLightingMode}
+              >
+                Lighting mode: {lightingMode}
+              </button>
+              <button
+                type="button"
+                className="secondary-btn"
+                onClick={() => setScreen("home")}
+              >
+                Back
+              </button>
+            </div>
+            <LightingWarning
+              condition={lightingCondition}
+              lightingMode={lightingMode}
+            />
+            {!error && debug.status === "No face detected" ? (
+              <p className="status-banner tracker-status-banner">
+                No face detected
+              </p>
+            ) : null}
           </div>
-          <div className="button-row">
-            <button
-              type="button"
-              className="center-button"
-              onClick={handleCenterPointer}
-            >
-              Center pointer
-            </button>
-            <button
-              type="button"
-              className="secondary-btn"
-              onClick={handleToggleDwell}
-            >
-              Dwell click: {dwellEnabled ? "on" : "off"}
-            </button>
-            <button
-              type="button"
-              className="secondary-btn"
-              onClick={handleToggleLightingMode}
-            >
-              Lighting mode: {lightingMode}
-            </button>
-            <button
-              type="button"
-              className="secondary-btn"
-              onClick={() => setScreen("home")}
-            >
-              Back
-            </button>
-          </div>
-          <LightingWarning
-            condition={lightingCondition}
-            lightingMode={lightingMode}
-          />
           <DebugPanel
             open={detailsOpen}
             onToggle={handleToggleDetails}
