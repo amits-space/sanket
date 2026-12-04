@@ -44,3 +44,12 @@ Fill in each box by hand after deploying the HTTPS preview to Vercel.
 - [ ] iOS Safari: the Add to Home Screen note appears, and the installed app opens standalone — Result: _______________
 - [ ] Offline: after one visit, the app loads with Wi-Fi off — Result: _______________
 - [ ] Switching screens does not stop the pointer (verifies Part A on a phone) — Result: _______________
+
+## Phase 3.5 fixes
+- [ ] Phone portrait (390 x 844): the Details header does not overlap the title, label, buttons or preview; the menu opens and closes; inside it, the status line, camera dropdown and numbers are all readable — Result: _______________
+- [ ] Phone landscape (844 x 390): the same checks; controls are reachable without zooming — Result: _______________
+- [ ] Laptop (wide): the Details menu starts open; camera dropdown still switches cameras — Result: _______________
+- [ ] Gesture on a laptop: LEFT, RIGHT, UP, DOWN within about 3 seconds re-centres the arrow, and "Pointer re-centred" appears — Result: _______________
+- [ ] Gesture on a phone: LEFT, RIGHT, UP, DOWN within about 3 seconds re-centres the arrow, and "Pointer re-centred" appears — Result: _______________
+- [ ] Gesture toggle off: the gesture does nothing — Result: _______________
+- [ ] Dwell click still works after the layout change — Result: _______________
