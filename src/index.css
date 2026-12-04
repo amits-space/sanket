@@ -477,3 +477,10 @@ body.phone .details-body {
   transform: none;
   align-self: flex-start;
 }
+
+
+.tracker-status-banner {
+  position: static;
+  transform: none;
+  align-self: flex-start;
+}
