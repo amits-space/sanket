@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   computeBlockMetrics,
   computeIndexOfDifficulty,
+  summarizeBlocks,
 } from "../metrics/fitts.js";
 
 describe("fitts", () => {
@@ -51,5 +52,20 @@ describe("fitts", () => {
     expect(metrics.meanWe).toBe(0);
     expect(metrics.meanIDe).toBeNull();
     expect(metrics.TP).toBeNull();
+  });
+
+  it("groups trials by block in summarizeBlocks", () => {
+    const trials = [
+      { participantId: "P01", device: "laptop", block: 1, condition: "default", lightingMode: "off", lightingCondition: "normal", difficulty: "medium", pointerMethod: "head", D: 360, W: 36, startTime: 0, endTime: 1000, hit: true, endpointDeviation: 4 },
+      { participantId: "P01", device: "laptop", block: 1, condition: "default", lightingMode: "off", lightingCondition: "normal", difficulty: "medium", pointerMethod: "head", D: 360, W: 36, startTime: 1000, endTime: 2000, hit: true, endpointDeviation: -4 },
+      { participantId: "P01", device: "laptop", block: 2, condition: "personalized", lightingMode: "on", lightingCondition: "dim", difficulty: "medium", pointerMethod: "head", D: 360, W: 36, startTime: 0, endTime: 900, hit: true, endpointDeviation: 2 },
+      { participantId: "P01", device: "laptop", block: 2, condition: "personalized", lightingMode: "on", lightingCondition: "dim", difficulty: "medium", pointerMethod: "head", D: 360, W: 36, startTime: 900, endTime: 1800, hit: false, endpointDeviation: -2 },
+    ];
+
+    const summary = summarizeBlocks(trials);
+    expect(summary).toHaveLength(2);
+    expect(summary[0].condition).toBe("default");
+    expect(summary[1].lightingCondition).toBe("dim");
+    expect(summary[1].misses).toBe(1);
   });
 });

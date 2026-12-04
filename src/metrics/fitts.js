@@ -94,3 +94,55 @@ export function computeBlockMetrics(trials) {
     TP,
   };
 }
+
+// Groups trial records into blocks and computes ISO 9241-9 metrics for each block.
+export function summarizeBlocks(trials) {
+  if (!Array.isArray(trials) || trials.length === 0) {
+    return [];
+  }
+
+  const groups = new Map();
+  for (const trial of trials) {
+    if (!trial) {
+      continue;
+    }
+    const key = [
+      trial.participantId,
+      trial.device,
+      trial.block,
+      trial.condition,
+      trial.lightingMode,
+      trial.difficulty,
+      trial.pointerMethod,
+    ].join("::");
+    if (!groups.has(key)) {
+      groups.set(key, []);
+    }
+    groups.get(key).push(trial);
+  }
+
+  const rows = [];
+  for (const groupTrials of groups.values()) {
+    const first = groupTrials[0];
+    const hasDim = groupTrials.some((t) => t.lightingCondition === "dim");
+    const firstNonNull = groupTrials.find((t) => t.lightingCondition)?.lightingCondition ?? null;
+    const lightingCondition = hasDim ? "dim" : firstNonNull;
+    const metrics = computeBlockMetrics(groupTrials);
+
+    rows.push({
+      participantId: first.participantId,
+      device: first.device,
+      condition: first.condition,
+      lightingMode: first.lightingMode,
+      lightingCondition,
+      block: first.block,
+      difficulty: first.difficulty,
+      pointerMethod: first.pointerMethod,
+      D: first.D,
+      W: first.W,
+      ...metrics,
+    });
+  }
+
+  return rows;
+}

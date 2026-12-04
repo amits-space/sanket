@@ -4,6 +4,8 @@ import DwellRing, { DWELL_RING_OFFSET } from "./components/DwellRing.jsx";
 import LightingWarning from "./components/LightingWarning.jsx";
 import Pointer from "./components/Pointer.jsx";
 import Calibrate from "./screens/Calibrate.jsx";
+import Results from "./screens/Results.jsx";
+import Study from "./screens/Study.jsx";
 import { getDefaultSettingsFor } from "./settings/defaults.js";
 import { getDeviceProfile, getScaleForDevice } from "./settings/deviceProfile.js";
 import { getDefaultMenuOpen, readMenuOpen, writeMenuOpen } from "./settings/menuState.js";
@@ -107,6 +109,8 @@ export default function App() {
 
   const [screen, setScreen] = useState("home");
   const screenRef = useRef("home");
+  const calibrateReturnScreenRef = useRef("tracker");
+  const [hideHeadPointer, setHideHeadPointer] = useState(false);
   const [dwellEnabled, setDwellEnabled] = useState(loadDwellEnabled);
   const dwellEnabledRef = useRef(dwellEnabled);
   const [dwellUi, setDwellUi] = useState({ progress: 0, x: 0, y: 0 });
@@ -530,14 +534,27 @@ export default function App() {
     }
   };
 
-  // Applies newly calibrated settings to the stream and opens the tracker screen.
+  // Applies raw settings directly to the active pointer stream (used by Study blocks).
+  const applyRawSettings = useCallback((nextSettings) => {
+    if (!nextSettings) {
+      return;
+    }
+    settingsRef.current = nextSettings;
+    setDwellMs(nextSettings.dwellMs);
+    dwellDetectorRef.current.setDwellMs(nextSettings.dwellMs);
+    if (streamRef.current?.setSettings) {
+      streamRef.current.setSettings(nextSettings);
+    }
+  }, []);
+
+  // Applies newly calibrated settings to the stream and returns to the caller screen.
   const handleCalibrationSaved = (settings) => {
     settingsRef.current = settings;
     setIsPersonalized(true);
     setDwellMs(settings.dwellMs);
     dwellDetectorRef.current.setDwellMs(settings.dwellMs);
     pushEffectiveSettings();
-    setScreen("tracker");
+    setScreen(calibrateReturnScreenRef.current || "tracker");
   };
 
   const installHint = getInstallHint({
@@ -559,11 +576,11 @@ export default function App() {
       />
 
       {error ? <p className="error-banner">{error}</p> : null}
-      {!error && screen !== "tracker" && debug.status === "No face detected" ? (
+      {!error && screen !== "tracker" && screen !== "study" && debug.status === "No face detected" ? (
         <p className="status-banner">No face detected</p>
       ) : null}
 
-      <Pointer ref={pointerRef} />
+      {!hideHeadPointer ? <Pointer ref={pointerRef} /> : null}
       <DwellRing
         ref={ringRef}
         progress={dwellUi.progress}
@@ -606,9 +623,26 @@ export default function App() {
             <button
               type="button"
               className="secondary-btn large-btn"
-              onClick={() => setScreen("calibrate")}
+              onClick={() => {
+                calibrateReturnScreenRef.current = "tracker";
+                setScreen("calibrate");
+              }}
             >
               Calibrate
+            </button>
+            <button
+              type="button"
+              className="secondary-btn large-btn"
+              onClick={() => setScreen("study")}
+            >
+              Study
+            </button>
+            <button
+              type="button"
+              className="secondary-btn large-btn"
+              onClick={() => setScreen("results")}
+            >
+              Results
             </button>
           </div>
           {installHint === "prompt" ? (
@@ -725,6 +759,45 @@ export default function App() {
           device={device}
           registerSampleListener={registerSampleListener}
           onSaved={handleCalibrationSaved}
+          onBack={() =>
+            setScreen(
+              calibrateReturnScreenRef.current === "study" ? "study" : "home"
+            )
+          }
+        />
+      ) : null}
+
+      {screen === "study" ? (
+        <Study
+          participantId={participantId}
+          deviceProfile={deviceProfile}
+          lightingConditionRef={lightingConditionRef}
+          registerSampleListener={registerSampleListener}
+          applySettings={applyRawSettings}
+          onSetHidePointer={setHideHeadPointer}
+          onParticipantCodeChange={(code) => {
+            setParticipantInput(code);
+            setParticipantId(code);
+            applyParticipantSettings(code);
+          }}
+          onOpenCalibrate={(code) => {
+            setParticipantInput(code);
+            setParticipantId(code);
+            calibrateReturnScreenRef.current = "study";
+            setScreen("calibrate");
+          }}
+          onOpenResults={() => setScreen("results")}
+          onBack={() => {
+            setHideHeadPointer(false);
+            applyParticipantSettings(participantId);
+            setScreen("home");
+          }}
+        />
+      ) : null}
+
+      {screen === "results" ? (
+        <Results
+          initialParticipantId={participantId}
           onBack={() => setScreen("home")}
         />
       ) : null}
