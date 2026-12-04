@@ -276,30 +276,64 @@ body {
   z-index: 4;
 }
 
-.debug-panel {
+.details-menu {
   position: fixed;
   left: 16px;
   bottom: 16px;
-  min-width: 240px;
+  width: min(320px, calc(100vw - 32px));
   max-width: 320px;
-  padding: 12px 16px;
-  background: rgba(0, 0, 0, 0.75);
+  background: rgba(0, 0, 0, 0.85);
   border: 1px solid #444444;
   border-radius: 8px;
-  z-index: 2;
+  z-index: 3;
+  overflow: hidden;
 }
 
-.debug-panel p {
+.details-toggle {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #1a1a1a;
+  color: #f5f5f5;
+  border: none;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.details-toggle:hover {
+  background: #262626;
+}
+
+.details-chevron {
+  display: inline-block;
+  transition: transform 0.15s ease;
+}
+
+.details-chevron.open {
+  transform: rotate(180deg);
+}
+
+.details-body {
+  padding: 10px 14px 12px;
+  border-top: 1px solid #333333;
+}
+
+.details-body p {
   margin: 4px 0;
   font-size: 16px;
   font-variant-numeric: tabular-nums;
 }
 
 .camera-row {
-  margin: 4px 0 8px;
+  margin: 6px 0 8px;
   font-size: 15px;
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 6px;
 }
 
@@ -311,6 +345,7 @@ body {
 .camera-value {
   color: #4ade80;
   font-weight: 500;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -321,9 +356,10 @@ body {
   color: #4ade80;
   border: 1px solid #555;
   border-radius: 4px;
-  padding: 3px 6px;
-  font-size: 13px;
-  max-width: 190px;
+  padding: 6px 8px;
+  font-size: 14px;
+  width: 100%;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
