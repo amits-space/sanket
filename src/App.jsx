@@ -14,6 +14,10 @@ import {
   normalizeParticipantCode,
   saveParticipantCode,
 } from "./study/participant.js";
+import {
+  createCenterGestureDetector,
+  GESTURE_RANGE_FRACTION,
+} from "./tracking/centerGesture.js";
 import { createDwellDetector } from "./tracking/dwellDetector.js";
 import {
   adjustSettingsForLighting,
@@ -23,6 +27,7 @@ import { createPointerStream } from "./tracking/pointerStream.js";
 
 const DWELL_ENABLED_KEY = "sanket.dwellEnabled";
 const LIGHTING_MODE_KEY = "sanket.lightingMode";
+const GESTURE_ENABLED_KEY = "sanket.gestureEnabled";
 
 // Reads the saved dwell-click toggle from localStorage, defaulting to true.
 function loadDwellEnabled() {
@@ -44,6 +49,19 @@ function loadLightingMode() {
     return raw === "on" ? "on" : "off";
   } catch {
     return "off";
+  }
+}
+
+// Reads the saved gesture re-centre toggle from localStorage, defaulting to true.
+function loadGestureEnabled() {
+  try {
+    const raw = window.localStorage.getItem(GESTURE_ENABLED_KEY);
+    if (raw === null) {
+      return true;
+    }
+    return raw !== "false";
+  } catch {
+    return true;
   }
 }
 
@@ -87,6 +105,13 @@ export default function App() {
       rearmDistance: 60,
     })
   );
+  const gestureDetectorRef = useRef(
+    createCenterGestureDetector({
+      thresholdYaw: initialSettings.rangeYaw * GESTURE_RANGE_FRACTION,
+      thresholdPitch: initialSettings.rangePitch * GESTURE_RANGE_FRACTION,
+    })
+  );
+  const gestureTimerRef = useRef(null);
 
   const [screen, setScreen] = useState("home");
   const screenRef = useRef("home");
@@ -94,6 +119,10 @@ export default function App() {
   const dwellEnabledRef = useRef(dwellEnabled);
   const [dwellUi, setDwellUi] = useState({ progress: 0, x: 0, y: 0 });
   const [dwellMs, setDwellMs] = useState(initialSettings.dwellMs);
+  const [gestureEnabled, setGestureEnabled] = useState(loadGestureEnabled);
+  const gestureEnabledRef = useRef(gestureEnabled);
+  const [gestureStep, setGestureStep] = useState(0);
+  const [gestureMessage, setGestureMessage] = useState("");
   const [lightingMode, setLightingMode] = useState(loadLightingMode);
   const lightingModeRef = useRef(lightingMode);
   const [lightingCondition, setLightingCondition] = useState(null);
@@ -155,6 +184,8 @@ export default function App() {
     screenRef.current = screen;
     if (screen !== "tracker") {
       dwellDetectorRef.current.reset();
+      gestureDetectorRef.current.reset();
+      setGestureStep(0);
       setDwellUi((prev) => (prev.progress === 0 ? prev : { ...prev, progress: 0 }));
     }
   }, [screen]);
@@ -166,6 +197,14 @@ export default function App() {
       setDwellUi((prev) => (prev.progress === 0 ? prev : { ...prev, progress: 0 }));
     }
   }, [dwellEnabled]);
+
+  useEffect(() => {
+    gestureEnabledRef.current = gestureEnabled;
+    if (!gestureEnabled) {
+      gestureDetectorRef.current.reset();
+      setGestureStep(0);
+    }
+  }, [gestureEnabled]);
 
   useEffect(() => {
     // Listens for the browser install prompt and standalone installation events.
@@ -221,6 +260,10 @@ export default function App() {
       setIsPersonalized(Boolean(saved));
       setDwellMs(next.dwellMs);
       dwellDetectorRef.current.setDwellMs(next.dwellMs);
+      gestureDetectorRef.current.setThresholds({
+        thresholdYaw: next.rangeYaw * GESTURE_RANGE_FRACTION,
+        thresholdPitch: next.rangePitch * GESTURE_RANGE_FRACTION,
+      });
       pushEffectiveSettings();
     },
     [device, pushEffectiveSettings]
@@ -232,6 +275,7 @@ export default function App() {
     let lastDebugUpdate = 0;
     let lastDwellUpdate = 0;
     let lastReportedProgress = 0;
+    let lastGestureStep = 0;
 
     // Moves the dot on every frame, updates dwell state, notifies listeners, and refreshes debug numbers.
     function onFrame(sample) {
@@ -251,12 +295,15 @@ export default function App() {
         sampleListenerRef.current(sample);
       }
 
+      let dwellFilling = false;
+
       if (screenRef.current === "tracker" && dwellEnabledRef.current) {
         if (sample.confidence > 0) {
           const dwellResult = dwellDetectorRef.current.update(
             { x: sample.x, y: sample.y },
             sample.timestamp
           );
+          dwellFilling = dwellResult.progress > 0 && !dwellResult.clicked;
           if (dwellResult.clicked) {
             triggerDwellClick(dwellResult.x, dwellResult.y);
             lastDwellUpdate = sample.timestamp;
@@ -279,6 +326,49 @@ export default function App() {
           if (lastReportedProgress > 0) {
             lastReportedProgress = 0;
             setDwellUi({ progress: 0, x: sample.x, y: sample.y });
+          }
+        }
+      }
+
+      if (screenRef.current === "tracker" && gestureEnabledRef.current) {
+        if (dwellFilling) {
+          gestureDetectorRef.current.reset();
+          if (lastGestureStep !== 0) {
+            lastGestureStep = 0;
+            setGestureStep(0);
+          }
+        } else {
+          const gestureResult = gestureDetectorRef.current.update(
+            sample,
+            sample.timestamp
+          );
+          if (gestureResult.recognised) {
+            settingsRef.current = {
+              ...settingsRef.current,
+              centerYaw: sample.yaw,
+              centerPitch: sample.pitch,
+            };
+            if (streamRef.current?.setSettings) {
+              streamRef.current.setSettings(
+                adjustSettingsForLighting(
+                  settingsRef.current,
+                  lightingConditionRef.current,
+                  lightingModeRef.current
+                )
+              );
+            }
+            lastGestureStep = 0;
+            setGestureStep(0);
+            setGestureMessage("Pointer re-centred");
+            if (gestureTimerRef.current) {
+              clearTimeout(gestureTimerRef.current);
+            }
+            gestureTimerRef.current = setTimeout(() => {
+              setGestureMessage("");
+            }, 2000);
+          } else if (gestureResult.step !== lastGestureStep) {
+            lastGestureStep = gestureResult.step;
+            setGestureStep(gestureResult.step);
           }
         }
       }
@@ -343,6 +433,9 @@ export default function App() {
     });
 
     return () => {
+      if (gestureTimerRef.current) {
+        clearTimeout(gestureTimerRef.current);
+      }
       stop();
     };
   }, []);
@@ -367,6 +460,19 @@ export default function App() {
       const next = !prev;
       try {
         window.localStorage.setItem(DWELL_ENABLED_KEY, String(next));
+      } catch {
+        // Ignore storage errors.
+      }
+      return next;
+    });
+  };
+
+  // Toggles the head gesture re-centre detector on or off and saves the choice in localStorage.
+  const handleToggleGesture = () => {
+    setGestureEnabled((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(GESTURE_ENABLED_KEY, String(next));
       } catch {
         // Ignore storage errors.
       }
@@ -442,6 +548,10 @@ export default function App() {
     setIsPersonalized(true);
     setDwellMs(settings.dwellMs);
     dwellDetectorRef.current.setDwellMs(settings.dwellMs);
+    gestureDetectorRef.current.setThresholds({
+      thresholdYaw: settings.rangeYaw * GESTURE_RANGE_FRACTION,
+      thresholdPitch: settings.rangePitch * GESTURE_RANGE_FRACTION,
+    });
     pushEffectiveSettings();
     setScreen("tracker");
   };
@@ -576,11 +686,23 @@ export default function App() {
               <button
                 type="button"
                 className="secondary-btn"
+                onClick={handleToggleGesture}
+              >
+                Gesture re-centre: {gestureEnabled ? "on" : "off"}
+              </button>
+              <button
+                type="button"
+                className="secondary-btn"
                 onClick={() => setScreen("home")}
               >
                 Back
               </button>
             </div>
+            {gestureMessage ? (
+              <p className="gesture-banner" role="status">
+                {gestureMessage}
+              </p>
+            ) : null}
             <LightingWarning
               condition={lightingCondition}
               lightingMode={lightingMode}
@@ -604,6 +726,7 @@ export default function App() {
             dwellMs={dwellMs}
             fps={debug.fps}
             status={debug.status}
+            gestureStep={gestureStep}
             cameraName={cameraName}
             cameras={cameras}
             selectedDeviceId={selectedDeviceId}
