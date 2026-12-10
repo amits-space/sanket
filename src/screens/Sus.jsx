@@ -5,7 +5,7 @@ import { saveSusScore } from "../study/studyStore.js";
 const SCALE_VALUES = [1, 2, 3, 4, 5];
 
 // Collects all 10 SUS ratings (1 to 5), computes the score, and saves it for the session.
-export default function Sus({ participantId, device, onComplete }) {
+export default function Sus({ participantId, device, onComplete, onBack }) {
   const [answers, setAnswers] = useState(() => Array(10).fill(null));
   const [error, setError] = useState("");
 
@@ -86,6 +86,11 @@ export default function Sus({ participantId, device, onComplete }) {
           >
             Submit
           </button>
+          {onBack ? (
+            <button type="button" className="secondary-btn" onClick={onBack}>
+              Back
+            </button>
+          ) : null}
         </div>
       </div>
     </section>

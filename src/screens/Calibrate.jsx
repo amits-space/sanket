@@ -161,7 +161,12 @@ export default function Calibrate({
 
       {stage === "dots" ? (
         <div className="calibration-stage">
-          <p className="calibration-label">Dot {dotIndex + 1} of 9</p>
+          <div className="tapping-hud">
+            <p className="calibration-label-inline">Dot {dotIndex + 1} of 9</p>
+            <button type="button" className="secondary-btn" onClick={onBack}>
+              Back
+            </button>
+          </div>
           <div
             className="calibration-dot"
             style={{ left: dotCoords.x + "px", top: dotCoords.y + "px" }}
@@ -173,6 +178,11 @@ export default function Calibrate({
         <div className="panel-card">
           <h2>Hold your head still</h2>
           <p className="countdown-number">{holdSeconds}</p>
+          <div className="button-row" style={{ marginTop: "16px" }}>
+            <button type="button" className="secondary-btn" onClick={onBack}>
+              Back
+            </button>
+          </div>
         </div>
       ) : null}
 
@@ -199,6 +209,9 @@ export default function Calibrate({
             </button>
             <button type="button" className="secondary-btn" onClick={handleRedo}>
               Redo
+            </button>
+            <button type="button" className="secondary-btn" onClick={onBack}>
+              Back
             </button>
           </div>
         </div>

@@ -249,6 +249,7 @@ export default function Study({
         participantId={activeCode}
         device={device}
         onComplete={handleSusComplete}
+        onBack={() => setStage("setup")}
       />
     );
   }

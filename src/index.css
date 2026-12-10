@@ -31,7 +31,8 @@ body {
   overflow-x: hidden;
 }
 
-.app h1 {
+.app h1,
+.app h2 {
   margin: 0;
   font-size: calc(28px * var(--ui-scale, 1));
   font-weight: 600;
@@ -143,7 +144,7 @@ body.phone .tracker-screen.narrow .tracker-controls {
   min-height: 48px;
   width: 100%;
   padding: 10px 12px;
-  font-size: calc(15px * var(--ui-scale, 1));
+  font-size: calc(16px * var(--ui-scale, 1));
   white-space: normal;
   line-height: 1.2;
 }
@@ -195,11 +196,11 @@ body.phone .secondary-btn {
 
 .settings-badge {
   padding: 6px 12px;
-  font-size: calc(14px * var(--ui-scale, 1));
+  font-size: calc(16px * var(--ui-scale, 1));
   background: #1f2937;
   border: 1px solid #4b5563;
   border-radius: 999px;
-  color: #e5e7eb;
+  color: #f3f4f6;
 }
 
 .panel-card {
@@ -221,6 +222,12 @@ body.phone .secondary-btn {
   top: calc(20px + env(safe-area-inset-top, 0px));
   left: 50%;
   transform: translateX(-50%);
+  margin: 0;
+  font-size: calc(20px * var(--ui-scale, 1));
+  font-weight: 600;
+}
+
+.calibration-label-inline {
   margin: 0;
   font-size: calc(20px * var(--ui-scale, 1));
   font-weight: 600;
@@ -263,7 +270,7 @@ body.phone .secondary-btn {
   background: rgba(120, 53, 15, 0.92);
   border: 1px solid #fbbf24;
   border-radius: 8px;
-  font-size: calc(15px * var(--ui-scale, 1));
+  font-size: calc(16px * var(--ui-scale, 1));
   line-height: 1.4;
 }
 
@@ -283,7 +290,7 @@ body.phone .secondary-btn {
   background: rgba(20, 83, 45, 0.92);
   border: 1px solid #4ade80;
   border-radius: 8px;
-  font-size: calc(15px * var(--ui-scale, 1));
+  font-size: calc(16px * var(--ui-scale, 1));
   font-weight: 600;
 }
 
@@ -418,7 +425,7 @@ body.phone .details-body {
 
 .camera-row {
   margin: 6px 0 8px;
-  font-size: 15px;
+  font-size: 16px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -427,7 +434,7 @@ body.phone .details-body {
 
 .camera-label {
   font-weight: 600;
-  color: #aaa;
+  color: #d4d4d4;
 }
 
 .camera-value {
@@ -445,7 +452,7 @@ body.phone .details-body {
   border: 1px solid #555;
   border-radius: 4px;
   padding: 6px 8px;
-  font-size: 14px;
+  font-size: 16px;
   width: 100%;
   max-width: 100%;
   overflow: hidden;
@@ -560,8 +567,8 @@ body.phone .details-body {
 }
 
 .sus-anchor {
-  font-size: 13px;
-  color: #9ca3af;
+  font-size: 16px;
+  color: #d1d5db;
 }
 
 .sus-buttons {
@@ -685,7 +692,7 @@ body.phone .tapping-details-wrap .details-menu {
 .results-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: 16px;
   font-variant-numeric: tabular-nums;
 }
 
