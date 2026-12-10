@@ -1,6 +1,6 @@
 /* global __APP_VERSION__ */
 
-// Renders an expandable Details menu containing tracking status, camera picker, numbers, and dwell diagnostics.
+// Renders an expandable Details menu containing tracking status, read-only camera name, numbers, and diagnostics.
 export default function DetailsMenu({
   open,
   onToggle,
@@ -16,9 +16,6 @@ export default function DetailsMenu({
   status = "",
   gestureStep = 0,
   cameraName = "Front camera",
-  cameras = [],
-  selectedDeviceId = "",
-  onCameraChange,
   showDwellDiagnostics = false,
   dwellDistance = null,
   dwellProgress = 0,
@@ -27,7 +24,6 @@ export default function DetailsMenu({
   viewportHeight = 0,
   deviceKind = "laptop",
   mouthClickEnabled = false,
-  onToggleMouthClick,
   mouthOpen = false,
 }) {
   const confidencePercent = Math.round(confidence * 100);
@@ -56,29 +52,12 @@ export default function DetailsMenu({
         <div id="details-menu-body" className="details-body">
           <p>Status: {status}</p>
 
-          {onCameraChange ? (
-            <div className="camera-row">
-              <span className="camera-label">Camera</span>
-              {cameras.length > 1 ? (
-                <select
-                  className="camera-select"
-                  value={selectedDeviceId}
-                  onChange={onCameraChange}
-                  aria-label="Select Camera"
-                >
-                  {cameras.map((cam, idx) => (
-                    <option key={cam.deviceId || idx} value={cam.deviceId}>
-                      {cam.label || `Camera ${idx + 1}`}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <span className="camera-value">
-                  {cameraName || "Front camera"}
-                </span>
-              )}
-            </div>
-          ) : null}
+          <div className="camera-row">
+            <span className="camera-label">Camera</span>
+            <span className="camera-value">
+              {cameraName || "Front camera"}
+            </span>
+          </div>
 
           <p>Yaw: {Number(yaw).toFixed(2)}</p>
           <p>Pitch: {Number(pitch).toFixed(2)}</p>
@@ -97,16 +76,6 @@ export default function DetailsMenu({
           {gestureStep > 0 ? <p>Gesture: {gestureStep} of 3</p> : null}
           {mouthClickEnabled ? (
             <p>Mouth: {mouthOpen ? "open" : "closed"}</p>
-          ) : null}
-
-          {onToggleMouthClick ? (
-            <button
-              type="button"
-              className="secondary-btn details-action-btn"
-              onClick={onToggleMouthClick}
-            >
-              Mouth click: {mouthClickEnabled ? "on" : "off"}
-            </button>
           ) : null}
 
           {showDwellDiagnostics ? (
