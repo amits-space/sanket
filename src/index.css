@@ -97,6 +97,56 @@ body {
   margin-top: 16px;
 }
 
+.settings-card {
+  width: min(540px, 100%);
+  margin-top: 24px;
+  padding: 18px;
+  background: #1a1a1a;
+  border: 1px solid #444444;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  text-align: left;
+}
+
+.settings-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 16px;
+}
+
+.settings-select {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 12px;
+  font-size: 16px;
+  border-radius: 8px;
+  border: 1px solid #555555;
+  background: #222222;
+  color: #4ade80;
+}
+
+.settings-switches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.settings-switch {
+  min-height: 48px;
+  min-width: 240px;
+  flex: 1 1 240px;
+  font-size: 16px;
+}
+
+body.phone .settings-switch {
+  min-width: 0;
+  width: 100%;
+  flex: 1 1 100%;
+}
+
 .tracker-screen {
   min-height: calc(100vh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
   min-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));

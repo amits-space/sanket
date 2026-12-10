@@ -15,6 +15,15 @@ import {
   getDeviceProfile,
   getScaleForDevice,
 } from "./settings/deviceProfile.js";
+import {
+  DWELL_KEY,
+  MOUTH_KEY,
+  pickCameraId,
+  readCameraId,
+  readToggle,
+  writeCameraId,
+  writeToggle,
+} from "./settings/homeSettings.js";
 import { getDefaultMenuOpen, readMenuOpen, writeMenuOpen } from "./settings/menuState.js";
 import { loadSettings } from "./settings/settingsStore.js";
 import { getInstallHint } from "./pwa/installHint.js";
@@ -33,23 +42,8 @@ import { createMouthClickDetector } from "./tracking/mouthClick.js";
 import { createMouseSource } from "./tracking/mouseSource.js";
 import { createPointerStream } from "./tracking/pointerStream.js";
 
-const DWELL_ENABLED_KEY = "sanket.dwellEnabled";
 const LIGHTING_MODE_KEY = "sanket.lightingMode";
 const GESTURE_ENABLED_KEY = "sanket.gestureEnabled";
-const MOUTH_CLICK_KEY = "sanket.mouthClickEnabled";
-
-// Reads the saved dwell-click toggle from localStorage, defaulting to true.
-function loadDwellEnabled() {
-  try {
-    const raw = window.localStorage.getItem(DWELL_ENABLED_KEY);
-    if (raw === null) {
-      return true;
-    }
-    return raw !== "false";
-  } catch {
-    return true;
-  }
-}
 
 // Reads the saved lighting mode ("on" or "off") from localStorage, defaulting to "off".
 function loadLightingMode() {
@@ -71,16 +65,6 @@ function loadGestureEnabled() {
     return raw !== "false";
   } catch {
     return true;
-  }
-}
-
-// Reads the saved mouth-click toggle from localStorage, defaulting to false.
-function loadMouthClickEnabled() {
-  try {
-    const raw = window.localStorage.getItem(MOUTH_CLICK_KEY);
-    return raw === "true";
-  } catch {
-    return false;
   }
 }
 
@@ -144,7 +128,9 @@ export default function App() {
   const [mouseMode, setMouseMode] = useState(false);
   const mouseModeRef = useRef(false);
   const [hideHeadPointer, setHideHeadPointer] = useState(false);
-  const [dwellEnabled, setDwellEnabled] = useState(loadDwellEnabled);
+  const [dwellEnabled, setDwellEnabled] = useState(() =>
+    readToggle(DWELL_KEY, true)
+  );
   const dwellEnabledRef = useRef(dwellEnabled);
   const [dwellUi, setDwellUi] = useState({
     progress: 0,
@@ -156,7 +142,9 @@ export default function App() {
   const [dwellMs, setDwellMs] = useState(initialSettings.dwellMs);
   const [gestureEnabled, setGestureEnabled] = useState(loadGestureEnabled);
   const gestureEnabledRef = useRef(gestureEnabled);
-  const [mouthClickEnabled, setMouthClickEnabled] = useState(loadMouthClickEnabled);
+  const [mouthClickEnabled, setMouthClickEnabled] = useState(() =>
+    readToggle(MOUTH_KEY, false)
+  );
   const mouthClickEnabledRef = useRef(mouthClickEnabled);
   const [mouthOpen, setMouthOpen] = useState(false);
   const [gestureStep, setGestureStep] = useState(0);
@@ -227,18 +215,16 @@ export default function App() {
 
   useEffect(() => {
     screenRef.current = screen;
-    if (screen !== "tracker" && screen !== "board") {
-      dwellDetectorRef.current.reset();
-      gestureDetectorRef.current.reset();
-      mouthDetectorRef.current.reset();
-      setMouthOpen(false);
-      setGestureStep(0);
-      setDwellUi((prev) =>
-        prev.progress === 0
-          ? prev
-          : { ...prev, progress: 0, distance: null, maxDrift: null }
-      );
-    }
+    dwellDetectorRef.current.reset();
+    gestureDetectorRef.current.reset();
+    mouthDetectorRef.current.reset();
+    setMouthOpen(false);
+    setGestureStep(0);
+    setDwellUi((prev) =>
+      prev.progress === 0
+        ? prev
+        : { ...prev, progress: 0, distance: null, maxDrift: null }
+    );
   }, [screen]);
 
   useEffect(() => {
@@ -408,8 +394,13 @@ export default function App() {
       let dwellFilling = false;
       let mouthClickedThisFrame = false;
 
+      const isGlobalPointerScreen =
+        screenRef.current === "home" ||
+        screenRef.current === "tracker" ||
+        screenRef.current === "board";
+
       if (
-        (screenRef.current === "tracker" || screenRef.current === "board") &&
+        isGlobalPointerScreen &&
         mouthClickEnabledRef.current &&
         !mouseModeRef.current
       ) {
@@ -441,7 +432,7 @@ export default function App() {
       }
 
       if (
-        (screenRef.current === "tracker" || screenRef.current === "board") &&
+        isGlobalPointerScreen &&
         dwellEnabledRef.current &&
         !mouseModeRef.current &&
         !mouthClickedThisFrame
@@ -594,10 +585,29 @@ export default function App() {
 
     const stop = createPointerStream(video, onFrame, {
       settings: settingsRef.current,
-      onCameraReady: ({ activeDevice, devices, cameraName }) => {
+      onCameraReady: async ({ activeDevice, devices, cameraName }) => {
+        const videoDevices = devices || [];
+        if (videoDevices.length > 0) {
+          setCameras(videoDevices);
+        }
+        const activeId = activeDevice?.deviceId || "";
+        const savedId = readCameraId();
+        const chosenId = pickCameraId(savedId, videoDevices);
+
+        if (chosenId && chosenId !== activeId && streamRef.current?.switchCamera) {
+          try {
+            await streamRef.current.switchCamera(chosenId);
+            const chosen = videoDevices.find((c) => c.deviceId === chosenId);
+            setSelectedDeviceId(chosenId);
+            setCameraName(chosen?.label || "Front camera");
+            return;
+          } catch (err) {
+            setError(err?.message || "Could not switch camera.");
+          }
+        }
+
         if (cameraName) setCameraName(cameraName);
-        if (activeDevice?.deviceId) setSelectedDeviceId(activeDevice.deviceId);
-        if (devices && devices.length > 0) setCameras(devices);
+        if (activeId) setSelectedDeviceId(activeId);
       },
     });
     streamRef.current = stop;
@@ -632,11 +642,7 @@ export default function App() {
   const handleToggleDwell = () => {
     setDwellEnabled((prev) => {
       const next = !prev;
-      try {
-        window.localStorage.setItem(DWELL_ENABLED_KEY, String(next));
-      } catch {
-        // Ignore storage errors.
-      }
+      writeToggle(DWELL_KEY, next);
       return next;
     });
   };
@@ -658,11 +664,7 @@ export default function App() {
   const handleToggleMouthClick = () => {
     setMouthClickEnabled((prev) => {
       const next = !prev;
-      try {
-        window.localStorage.setItem(MOUTH_CLICK_KEY, String(next));
-      } catch {
-        // Ignore storage errors.
-      }
+      writeToggle(MOUTH_KEY, next);
       return next;
     });
   };
@@ -712,9 +714,11 @@ export default function App() {
     pushEffectiveSettings();
   };
 
-  // Switches the active camera device when the user picks one in the debug panel.
+  // Switches the active camera device when the user picks one on the home page.
   const handleCameraChange = async (e) => {
     const newDeviceId = e.target.value;
+    const prevDeviceId = selectedDeviceId;
+    const prevCameraName = cameraName;
     setSelectedDeviceId(newDeviceId);
     const chosen = cameras.find((c) => c.deviceId === newDeviceId);
     if (chosen) {
@@ -723,9 +727,14 @@ export default function App() {
     if (streamRef.current?.switchCamera) {
       try {
         await streamRef.current.switchCamera(newDeviceId);
+        writeCameraId(newDeviceId);
       } catch (err) {
+        setSelectedDeviceId(prevDeviceId);
+        setCameraName(prevCameraName);
         setError(err.message || "Could not switch camera.");
       }
+    } else {
+      writeCameraId(newDeviceId);
     }
   };
 
@@ -803,7 +812,7 @@ export default function App() {
         x={dwellUi.x}
         y={dwellUi.y}
         visible={
-          (screen === "tracker" || screen === "board") &&
+          (screen === "home" || screen === "tracker" || screen === "board") &&
           dwellEnabled &&
           !mouseMode &&
           debug.status === "Face detected"
@@ -885,6 +894,48 @@ export default function App() {
               {mouseMode ? "Use head camera" : "Use mouse instead"}
             </button>
           </div>
+          <div className="settings-card">
+            <h2>Settings</h2>
+            <div className="settings-field">
+              <label htmlFor="home-camera-select">Camera</label>
+              <select
+                id="home-camera-select"
+                className="settings-select"
+                value={cameras.length > 0 ? selectedDeviceId : ""}
+                disabled={cameras.length === 0}
+                onChange={handleCameraChange}
+              >
+                {cameras.length === 0 ? (
+                  <option value="">Starting camera...</option>
+                ) : (
+                  cameras.map((cam, idx) => (
+                    <option key={cam.deviceId || idx} value={cam.deviceId}>
+                      {cam.label || `Camera ${idx + 1}`}
+                    </option>
+                  ))
+                )}
+              </select>
+            </div>
+            <div className="settings-switches">
+              <button
+                type="button"
+                className="secondary-btn settings-switch"
+                aria-pressed={dwellEnabled}
+                onClick={handleToggleDwell}
+              >
+                Dwell click: {dwellEnabled ? "on" : "off"}
+              </button>
+              <button
+                type="button"
+                className="secondary-btn settings-switch"
+                aria-pressed={mouthClickEnabled}
+                disabled={mouseMode}
+                onClick={handleToggleMouthClick}
+              >
+                Mouth click: {mouthClickEnabled ? "on" : "off"}
+              </button>
+            </div>
+          </div>
           {installHint === "prompt" ? (
             <button
               type="button"
@@ -926,13 +977,6 @@ export default function App() {
                 onClick={handleCenterPointer}
               >
                 Center pointer
-              </button>
-              <button
-                type="button"
-                className="secondary-btn"
-                onClick={handleToggleDwell}
-              >
-                Dwell click: {dwellEnabled ? "on" : "off"}
               </button>
               <button
                 type="button"
@@ -986,9 +1030,6 @@ export default function App() {
             status={debug.status}
             gestureStep={gestureStep}
             cameraName={cameraName}
-            cameras={cameras}
-            selectedDeviceId={selectedDeviceId}
-            onCameraChange={handleCameraChange}
             showDwellDiagnostics={dwellEnabled && !mouseMode}
             dwellDistance={dwellUi.distance}
             dwellProgress={dwellUi.progress}
@@ -997,7 +1038,6 @@ export default function App() {
             viewportHeight={viewport.height}
             deviceKind={deviceProfile.kind}
             mouthClickEnabled={mouthClickEnabled && !mouseMode}
-            onToggleMouthClick={!mouseMode ? handleToggleMouthClick : undefined}
             mouthOpen={mouthOpen}
           />
         </section>
