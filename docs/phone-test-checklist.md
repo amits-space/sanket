@@ -73,3 +73,10 @@ Fill in each box by hand after deploying the HTTPS preview to Vercel.
 - [ ] Layout at 390 px portrait and 844 px landscape has no horizontal scrolling and the board fits without scrolling — Result: _______________
 - [ ] Running Quick demo and Communication board does not change any study data in Results — Result: _______________
 - [ ] Build hash shown in Details matches the latest commit hash — Result: _______________
+
+## Mouth click checks
+- [ ] Toggle on, open and close the mouth on the tracker: one click at the arrow tip; toggle off: no clicks — Result: _______________
+- [ ] Talking and yawning do not fire clicks (or record how often they do) — Result: _______________
+- [ ] In a head tapping block with the toggle on, one mouth click records one selection, and dwell does not record a second one for the same target — Result: _______________
+- [ ] The mouth click does not run in mouse mode — Result: _______________
+- [ ] The mouth click works on phone and laptop — Result: _______________

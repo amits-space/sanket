@@ -75,6 +75,12 @@ npm run build
 - If no camera is available, camera permission is denied, or you want a deterministic demo backup, tap **Use mouse instead** (on the Home screen, Quick demo, Communication board, or camera error banner) or press the **`M`** key on any screen outside text inputs and active tapping blocks.
 - When mouse mode is active, a **"Simulated input (mouse)"** badge stays visible at the top of the screen, dwell is turned off, and selections happen on click or tap.
 
+## Mouth click
+
+- **Mouth click** is an optional click method that is **off by default**. To turn it on, open the **Details** menu on the Tracker screen and tap **Mouth click: off** so it reads **Mouth click: on** (stored in `localStorage` under `sanket.mouthClickEnabled`).
+- **How to click**: Briefly open your mouth and close it (`150–800 ms`) while pointing the arrow tip over a button or target. Holding your mouth open longer than `800 ms` cancels the open without clicking.
+- **Limitations**: Mouth click is disabled in mouse mode and on setup/calibration/consent/SUS screens. Talking or yawning can still trigger accidental clicks if your mouth opens and closes within the `150–800 ms` window.
+
 ## Known limits
 
 - No participants with motor impairments were tested; the results do not validate clinical or accessibility efficacy.
