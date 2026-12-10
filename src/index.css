@@ -801,3 +801,31 @@ body.phone .board-grid {
   background: #374151;
   border-color: #ffffff;
 }
+
+.simulated-badge {
+  position: fixed;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 2px solid #facc15;
+  background: #422006;
+  color: #fef08a;
+  font-size: 16px;
+  font-weight: 700;
+  z-index: 6;
+  white-space: nowrap;
+}
+
+.error-banner p {
+  margin: 0 0 12px;
+}
+
+button:focus-visible,
+select:focus-visible,
+input:focus-visible {
+  outline: 3px solid #38bdf8;
+  outline-offset: 2px;
+}

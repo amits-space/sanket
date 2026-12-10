@@ -26,6 +26,7 @@ export default function Tapping({
   registerSampleListener,
   applySettings,
   onSetHidePointer,
+  onTappingActiveChange,
   onBlockComplete,
   onCalibrateNeeded,
   onAbort,
@@ -88,10 +89,17 @@ export default function Tapping({
   // Restores pointer visibility and clears listeners when leaving the tapping screen.
   useEffect(() => {
     return () => {
-      const { registerSampleListener, onSetHidePointer } = latestRef.current;
+      const {
+        registerSampleListener,
+        onSetHidePointer,
+        onTappingActiveChange,
+      } = latestRef.current;
       registerSampleListener(null);
       if (onSetHidePointer) {
         onSetHidePointer(false);
+      }
+      if (onTappingActiveChange) {
+        onTappingActiveChange(false);
       }
     };
   }, []);
@@ -194,6 +202,7 @@ export default function Tapping({
     recordSelection,
     registerSampleListener,
     onSetHidePointer,
+    onTappingActiveChange,
     lightingConditionRef,
   };
 
@@ -205,8 +214,13 @@ export default function Tapping({
       recordSelection,
       registerSampleListener,
       onSetHidePointer,
+      onTappingActiveChange,
       lightingConditionRef,
     } = latestRef.current;
+
+    if (onTappingActiveChange) {
+      onTappingActiveChange(stage === "running");
+    }
 
     if (stage !== "running") {
       return undefined;

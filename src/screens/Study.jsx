@@ -21,6 +21,7 @@ export default function Study({
   registerSampleListener,
   applySettings,
   onSetHidePointer,
+  onTappingActiveChange,
   onParticipantCodeChange,
   onOpenCalibrate,
   onOpenResults,
@@ -234,6 +235,7 @@ export default function Study({
         registerSampleListener={registerSampleListener}
         applySettings={applySettings}
         onSetHidePointer={onSetHidePointer}
+        onTappingActiveChange={onTappingActiveChange}
         onBlockComplete={handleBlockComplete}
         onCalibrateNeeded={() => onOpenCalibrate(activeCode)}
         onAbort={() => setStage("setup")}

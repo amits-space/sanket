@@ -29,6 +29,7 @@ import {
   adjustSettingsForLighting,
   getLightingCondition,
 } from "./tracking/lighting.js";
+import { createMouseSource } from "./tracking/mouseSource.js";
 import { createPointerStream } from "./tracking/pointerStream.js";
 
 const DWELL_ENABLED_KEY = "sanket.dwellEnabled";
@@ -126,6 +127,9 @@ export default function App() {
   const [screen, setScreen] = useState("home");
   const screenRef = useRef("home");
   const calibrateReturnScreenRef = useRef("tracker");
+  const inTappingBlockRef = useRef(false);
+  const [mouseMode, setMouseMode] = useState(false);
+  const mouseModeRef = useRef(false);
   const [hideHeadPointer, setHideHeadPointer] = useState(false);
   const [dwellEnabled, setDwellEnabled] = useState(loadDwellEnabled);
   const dwellEnabledRef = useRef(dwellEnabled);
@@ -220,6 +224,58 @@ export default function App() {
   }, [screen]);
 
   useEffect(() => {
+    mouseModeRef.current = mouseMode;
+    if (mouseMode) {
+      dwellDetectorRef.current.reset();
+      gestureDetectorRef.current.reset();
+      setGestureStep(0);
+      setDwellUi((prev) =>
+        prev.progress === 0
+          ? prev
+          : { ...prev, progress: 0, distance: null, maxDrift: null }
+      );
+    }
+  }, [mouseMode]);
+
+  useEffect(() => {
+    if (!mouseMode) {
+      return undefined;
+    }
+    const stopMouse = createMouseSource(window, (sample) => {
+      const pointer = pointerRef.current;
+      if (pointer) {
+        pointer.style.left = sample.x + "px";
+        pointer.style.top = sample.y + "px";
+      }
+    });
+    return () => {
+      stopMouse();
+    };
+  }, [mouseMode]);
+
+  useEffect(() => {
+    // Toggles simulated mouse mode on pressing M outside text inputs and tapping blocks.
+    function handleKeyDown(event) {
+      const tag = event.target?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") {
+        return;
+      }
+      if (event.ctrlKey || event.metaKey || event.altKey) {
+        return;
+      }
+      if (event.key !== "m" && event.key !== "M") {
+        return;
+      }
+      if (inTappingBlockRef.current) {
+        return;
+      }
+      setMouseMode((prev) => !prev);
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
+
+  useEffect(() => {
     dwellEnabledRef.current = dwellEnabled;
     if (!dwellEnabled) {
       dwellDetectorRef.current.reset();
@@ -305,13 +361,13 @@ export default function App() {
     // Moves the dot on every frame, updates dwell state, notifies listeners, and refreshes debug numbers.
     function onFrame(sample) {
       const pointer = pointerRef.current;
-      if (pointer) {
+      if (pointer && !mouseModeRef.current) {
         pointer.style.left = sample.x + "px";
         pointer.style.top = sample.y + "px";
       }
 
       const ring = ringRef.current;
-      if (ring) {
+      if (ring && !mouseModeRef.current) {
         ring.style.left = sample.x + DWELL_RING_OFFSET.x + "px";
         ring.style.top = sample.y + DWELL_RING_OFFSET.y + "px";
       }
@@ -324,7 +380,8 @@ export default function App() {
 
       if (
         (screenRef.current === "tracker" || screenRef.current === "board") &&
-        dwellEnabledRef.current
+        dwellEnabledRef.current &&
+        !mouseModeRef.current
       ) {
         if (sample.confidence > 0) {
           const dwellResult = dwellDetectorRef.current.update(
@@ -375,7 +432,11 @@ export default function App() {
         }
       }
 
-      if (screenRef.current === "tracker" && gestureEnabledRef.current) {
+      if (
+        screenRef.current === "tracker" &&
+        gestureEnabledRef.current &&
+        !mouseModeRef.current
+      ) {
         if (dwellFilling) {
           gestureDetectorRef.current.reset();
           if (lastGestureStep !== 0) {
@@ -628,8 +689,29 @@ export default function App() {
         playsInline
       />
 
-      {error ? <p className="error-banner">{error}</p> : null}
-      {!error && screen !== "tracker" && screen !== "study" && debug.status === "No face detected" ? (
+      {mouseMode ? (
+        <p className="simulated-badge" role="status">
+          Simulated input (mouse)
+        </p>
+      ) : null}
+
+      {error && !mouseMode ? (
+        <div className="error-banner" role="alert">
+          <p>{error}</p>
+          <button
+            type="button"
+            className="primary-btn"
+            onClick={() => setMouseMode(true)}
+          >
+            Use mouse instead
+          </button>
+        </div>
+      ) : null}
+      {!error &&
+      !mouseMode &&
+      screen !== "tracker" &&
+      screen !== "study" &&
+      debug.status === "No face detected" ? (
         <p className="status-banner">No face detected</p>
       ) : null}
 
@@ -642,6 +724,7 @@ export default function App() {
         visible={
           (screen === "tracker" || screen === "board") &&
           dwellEnabled &&
+          !mouseMode &&
           debug.status === "Face detected"
         }
       />
@@ -712,6 +795,13 @@ export default function App() {
               onClick={() => setScreen("results")}
             >
               Results
+            </button>
+            <button
+              type="button"
+              className="secondary-btn"
+              onClick={() => setMouseMode((prev) => !prev)}
+            >
+              {mouseMode ? "Use head camera" : "Use mouse instead"}
             </button>
           </div>
           {installHint === "prompt" ? (
@@ -794,7 +884,7 @@ export default function App() {
               condition={lightingCondition}
               lightingMode={lightingMode}
             />
-            {!error && debug.status === "No face detected" ? (
+            {!error && !mouseMode && debug.status === "No face detected" ? (
               <p className="status-banner tracker-status-banner">
                 No face detected
               </p>
@@ -818,7 +908,7 @@ export default function App() {
             cameras={cameras}
             selectedDeviceId={selectedDeviceId}
             onCameraChange={handleCameraChange}
-            showDwellDiagnostics={dwellEnabled}
+            showDwellDiagnostics={dwellEnabled && !mouseMode}
             dwellDistance={dwellUi.distance}
             dwellProgress={dwellUi.progress}
             dwellMaxDrift={dwellUi.maxDrift}
@@ -834,11 +924,12 @@ export default function App() {
           device={device}
           deviceProfile={deviceProfile}
           savedCalibration={loadSettings(participantId, device)}
-          mouseMode={false}
+          mouseMode={mouseMode}
           cameraAvailable={!error}
           lightingConditionRef={lightingConditionRef}
           registerSampleListener={registerSampleListener}
           applySettings={applyRawSettings}
+          onEnableMouseMode={() => setMouseMode(true)}
           onBack={() => {
             applyParticipantSettings(participantId);
             setScreen("home");
@@ -848,7 +939,8 @@ export default function App() {
 
       {screen === "board" ? (
         <Board
-          mouseMode={false}
+          mouseMode={mouseMode}
+          onEnableMouseMode={() => setMouseMode(true)}
           onBack={() => setScreen("home")}
         />
       ) : null}
@@ -875,6 +967,9 @@ export default function App() {
           registerSampleListener={registerSampleListener}
           applySettings={applyRawSettings}
           onSetHidePointer={setHideHeadPointer}
+          onTappingActiveChange={(active) => {
+            inTappingBlockRef.current = active;
+          }}
           onParticipantCodeChange={(code) => {
             setParticipantInput(code);
             setParticipantId(code);
