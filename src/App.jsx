@@ -4,6 +4,7 @@ import DwellRing, { DWELL_RING_OFFSET } from "./components/DwellRing.jsx";
 import LightingWarning from "./components/LightingWarning.jsx";
 import Pointer from "./components/Pointer.jsx";
 import Calibrate from "./screens/Calibrate.jsx";
+import Demo from "./screens/Demo.jsx";
 import Results from "./screens/Results.jsx";
 import Study from "./screens/Study.jsx";
 import { getDefaultSettingsFor } from "./settings/defaults.js";
@@ -657,12 +658,16 @@ export default function App() {
             <button
               type="button"
               className="primary-btn large-btn"
-              onClick={() => {
-                applyParticipantSettings(participantId);
-                setScreen("tracker");
-              }}
+              onClick={() => setScreen("demo")}
             >
-              Tracker
+              Quick demo
+            </button>
+            <button
+              type="button"
+              className="secondary-btn large-btn"
+              onClick={() => setScreen("board")}
+            >
+              Communication board
             </button>
             <button
               type="button"
@@ -679,11 +684,23 @@ export default function App() {
               className="secondary-btn large-btn"
               onClick={() => setScreen("study")}
             >
-              Study
+              Study mode
+            </button>
+          </div>
+          <div className="home-secondary-buttons">
+            <button
+              type="button"
+              className="secondary-btn"
+              onClick={() => {
+                applyParticipantSettings(participantId);
+                setScreen("tracker");
+              }}
+            >
+              Tracker
             </button>
             <button
               type="button"
-              className="secondary-btn large-btn"
+              className="secondary-btn"
               onClick={() => setScreen("results")}
             >
               Results
@@ -802,6 +819,23 @@ export default function App() {
             deviceKind={deviceProfile.kind}
           />
         </section>
+      ) : null}
+
+      {screen === "demo" ? (
+        <Demo
+          device={device}
+          deviceProfile={deviceProfile}
+          savedCalibration={loadSettings(participantId, device)}
+          mouseMode={false}
+          cameraAvailable={!error}
+          lightingConditionRef={lightingConditionRef}
+          registerSampleListener={registerSampleListener}
+          applySettings={applyRawSettings}
+          onBack={() => {
+            applyParticipantSettings(participantId);
+            setScreen("home");
+          }}
+        />
       ) : null}
 
       {screen === "calibrate" ? (
