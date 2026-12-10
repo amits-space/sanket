@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import DebugPanel from "./components/DebugPanel.jsx";
 import DwellRing, { DWELL_RING_OFFSET } from "./components/DwellRing.jsx";
 import LightingWarning from "./components/LightingWarning.jsx";
+import NavIcon from "./components/NavIcon.jsx";
 import Pointer from "./components/Pointer.jsx";
 import Board from "./screens/Board.jsx";
 import Calibrate from "./screens/Calibrate.jsx";
@@ -821,10 +822,12 @@ export default function App() {
 
       {screen === "home" ? (
         <section className="home-screen">
-          <h1>Sanket</h1>
-          <p className="lead-text">
-            Hands-free head pointer ({device})
-          </p>
+          <header className="home-header">
+            <h1 className="home-title">Sanket</h1>
+            <p className="lead-text">
+              Hands-free pointing for phone and laptop ({device})
+            </p>
+          </header>
           <div className="participant-box">
             <label htmlFor="participant-code">Participant code</label>
             <input
@@ -838,57 +841,63 @@ export default function App() {
           <div className="home-buttons">
             <button
               type="button"
-              className="primary-btn large-btn"
+              className="btn-primary large-btn home-nav-btn"
               onClick={() => setScreen("demo")}
             >
-              Quick demo
+              <NavIcon name="demo" />
+              <span>Quick demo</span>
             </button>
             <button
               type="button"
-              className="secondary-btn large-btn"
+              className="btn-secondary large-btn home-nav-btn"
               onClick={() => setScreen("board")}
             >
-              Communication board
+              <NavIcon name="board" />
+              <span>Communication board</span>
             </button>
             <button
               type="button"
-              className="secondary-btn large-btn"
+              className="btn-secondary large-btn home-nav-btn"
               onClick={() => {
                 calibrateReturnScreenRef.current = "tracker";
                 setScreen("calibrate");
               }}
             >
-              Calibrate
+              <NavIcon name="calibrate" />
+              <span>Calibrate</span>
             </button>
             <button
               type="button"
-              className="secondary-btn large-btn"
+              className="btn-secondary large-btn home-nav-btn"
               onClick={() => setScreen("study")}
             >
-              Study mode
+              <NavIcon name="study" />
+              <span>Study mode</span>
             </button>
           </div>
           <div className="home-secondary-buttons">
             <button
               type="button"
-              className="secondary-btn"
+              className="btn-secondary home-nav-btn"
               onClick={() => {
                 applyParticipantSettings(participantId);
                 setScreen("tracker");
               }}
             >
-              Tracker
+              <NavIcon name="tracker" />
+              <span>Tracker</span>
             </button>
             <button
               type="button"
-              className="secondary-btn"
+              className="btn-secondary home-nav-btn"
               onClick={() => setScreen("results")}
             >
-              Results
+              <NavIcon name="results" />
+              <span>Results</span>
             </button>
             <button
               type="button"
-              className="secondary-btn"
+              className="btn-secondary"
               onClick={() => setMouseMode((prev) => !prev)}
             >
               {mouseMode ? "Use head camera" : "Use mouse instead"}

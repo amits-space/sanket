@@ -86,6 +86,15 @@ body {
   text-align: center;
 }
 
+.app h1.home-title {
+  font-size: calc(var(--text-display) * var(--ui-scale, 1));
+  letter-spacing: -0.02em;
+}
+
+.home-header {
+  max-width: 640px;
+}
+
 .lead-text {
   font-size: calc(var(--text-body) * var(--ui-scale, 1));
   color: var(--text-muted);
@@ -114,7 +123,6 @@ body {
   min-height: 48px;
 }
 
-.home-buttons,
 .button-row {
   display: flex;
   gap: var(--space-3);
@@ -124,7 +132,46 @@ body {
 }
 
 .home-buttons {
-  max-width: 720px;
+  width: min(820px, 100%);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+@media (min-width: 760px) {
+  body.laptop .home-buttons {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.home-buttons .large-btn {
+  min-width: 0;
+  width: 100%;
+  padding: var(--space-4) var(--space-3);
+}
+
+body.phone .home-buttons .large-btn {
+  font-size: calc(var(--text-body) * var(--ui-scale, 1));
+}
+
+.home-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  white-space: normal;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.btn-icon {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.btn-primary .btn-icon,
+.primary-btn .btn-icon {
+  color: var(--accent-ink);
 }
 
 .home-secondary-buttons {
