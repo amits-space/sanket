@@ -54,6 +54,35 @@ npm run build
   4. Complete the 10-item **SUS** questionnaire at the end of the session.
 - **Exporting data**: Tap **Results** on the Home screen, choose a participant code or **All participants**, inspect the block metrics and SUS scores, and use **Download trials CSV**, **Download blocks CSV**, or **Download SUS CSV**. Use **Clear this participant's data** (with confirmation) to remove one participant's study records.
 
+## Quick demo
+
+1. Tap **Quick demo** on the Home screen and tap **Start**.
+2. Move the arrow tip to each of the 9 highlighted targets (one round at medium difficulty) and hold still to select with dwell, or click/tap if using mouse mode.
+3. At the end, view the plain-language summary:
+   - **Hits**: How many of the 9 targets your selections landed inside.
+   - **Error rate**: Percentage of selections that missed the target.
+   - **Mean movement time**: Average time (in ms) from the start or previous selection to each target selection.
+   - Demo results stay in memory only and are never written to study storage.
+
+## Communication board
+
+- Tap **Communication board** on the Home screen to open a 6-tile grid (**Yes**, **No**, **Water**, **Help**, **Thank you**, **Stop**).
+- Select any tile by holding the head pointer steady for the dwell time (or by clicking/tapping in mouse or touch mode).
+- Selected words appear in a large banner at the top (tap **Clear** to reset it) and are spoken aloud via the browser's `window.speechSynthesis` API. Speech quality and accent depend on the voices installed on the device.
+
+## Mouse mode
+
+- If no camera is available, camera permission is denied, or you want a deterministic demo backup, tap **Use mouse instead** (on the Home screen, Quick demo, Communication board, or camera error banner) or press the **`M`** key on any screen outside text inputs and active tapping blocks.
+- When mouse mode is active, a **"Simulated input (mouse)"** badge stays visible at the top of the screen, dwell is turned off, and selections happen on click or tap.
+
+## Known limits
+
+- No participants with motor impairments were tested; the results do not validate clinical or accessibility efficacy.
+- Head tracking quality depends on the device's camera, hardware performance, and room lighting.
+- The communication board uses the device's built-in speech voices, which vary by device and browser.
+- Study data stays in the browser's `localStorage`; export your CSV files before clearing browser data.
+- The Quick demo and Communication board do not save data.
+
 ## Deploy to Vercel
 
 1. Push this repository to GitHub.

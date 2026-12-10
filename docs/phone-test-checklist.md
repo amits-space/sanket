@@ -63,3 +63,13 @@ Fill in each box by hand after deploying the HTTPS preview to Vercel.
 - [ ] Resume: closing the app mid-session and reopening with the same code continues from the saved state — Result: _______________
 - [ ] Consent is required before the first block — Result: _______________
 - [ ] Clear participant data removes that participant only — Result: _______________
+
+## Phase 5 checks
+- [ ] Home buttons appear in order ("Quick demo", "Communication board", "Calibrate", "Study mode") plus Tracker and Results, all at least 48 px tall on phones — Result: _______________
+- [ ] Quick demo runs one 9-target round on laptop and phone and shows Hits, Error rate, and Mean movement time — Result: _______________
+- [ ] Communication board tiles speak aloud on laptop and phone, highlight for 2 seconds, and Clear empties the top line — Result: _______________
+- [ ] M key toggles the "Simulated input (mouse)" badge on and off outside text inputs and tapping blocks — Result: _______________
+- [ ] Mouse fallback works when camera access is blocked or denied ("Use mouse instead") — Result: _______________
+- [ ] Layout at 390 px portrait and 844 px landscape has no horizontal scrolling and the board fits without scrolling — Result: _______________
+- [ ] Running Quick demo and Communication board does not change any study data in Results — Result: _______________
+- [ ] Build hash shown in Details matches the latest commit hash — Result: _______________
