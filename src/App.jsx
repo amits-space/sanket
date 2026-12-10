@@ -7,7 +7,12 @@ import Calibrate from "./screens/Calibrate.jsx";
 import Results from "./screens/Results.jsx";
 import Study from "./screens/Study.jsx";
 import { getDefaultSettingsFor } from "./settings/defaults.js";
-import { getDeviceProfile, getScaleForDevice } from "./settings/deviceProfile.js";
+import {
+  dwellGraceMs,
+  dwellRadiusPx,
+  getDeviceProfile,
+  getScaleForDevice,
+} from "./settings/deviceProfile.js";
 import { getDefaultMenuOpen, readMenuOpen, writeMenuOpen } from "./settings/menuState.js";
 import { loadSettings } from "./settings/settingsStore.js";
 import { getInstallHint } from "./pwa/installHint.js";
@@ -85,6 +90,10 @@ export default function App() {
   const initialSettings = initialSaved || getDefaultSettingsFor(device);
 
   const [deviceProfile, setDeviceProfile] = useState(initialProfile);
+  const [viewport, setViewport] = useState(() => ({
+    width: window.innerWidth,
+    height: window.innerHeight,
+  }));
 
   const videoRef = useRef(null);
   const pointerRef = useRef(null);
@@ -99,9 +108,14 @@ export default function App() {
   const settingsRef = useRef(initialSettings);
   const dwellDetectorRef = useRef(
     createDwellDetector({
-      radius: 40,
+      radius: dwellRadiusPx(
+        initialProfile,
+        window.innerWidth,
+        window.innerHeight
+      ),
       dwellMs: initialSettings.dwellMs,
       rearmDistance: 60,
+      graceMs: dwellGraceMs(initialProfile),
     })
   );
   const gestureDetectorRef = useRef(createCenterGestureDetector());
@@ -113,7 +127,13 @@ export default function App() {
   const [hideHeadPointer, setHideHeadPointer] = useState(false);
   const [dwellEnabled, setDwellEnabled] = useState(loadDwellEnabled);
   const dwellEnabledRef = useRef(dwellEnabled);
-  const [dwellUi, setDwellUi] = useState({ progress: 0, x: 0, y: 0 });
+  const [dwellUi, setDwellUi] = useState({
+    progress: 0,
+    x: 0,
+    y: 0,
+    distance: null,
+    maxDrift: null,
+  });
   const [dwellMs, setDwellMs] = useState(initialSettings.dwellMs);
   const [gestureEnabled, setGestureEnabled] = useState(loadGestureEnabled);
   const gestureEnabledRef = useRef(gestureEnabled);
@@ -157,7 +177,14 @@ export default function App() {
     // Applies device body class and CSS scale variables and updates profile on resize.
     function syncProfile() {
       const next = getDeviceProfile(window);
+      const nextWidth = window.innerWidth;
+      const nextHeight = window.innerHeight;
       setDeviceProfile(next);
+      setViewport({ width: nextWidth, height: nextHeight });
+      dwellDetectorRef.current.setConfig({
+        radius: dwellRadiusPx(next, nextWidth, nextHeight),
+        graceMs: dwellGraceMs(next),
+      });
       document.body.classList.remove("phone", "laptop");
       document.body.classList.add(next.kind);
       const { uiScale, pointerScale } = getScaleForDevice(next.kind);
@@ -300,7 +327,13 @@ export default function App() {
             triggerDwellClick(dwellResult.x, dwellResult.y);
             lastDwellUpdate = sample.timestamp;
             lastReportedProgress = 0;
-            setDwellUi({ progress: 0, x: sample.x, y: sample.y });
+            setDwellUi({
+              progress: 0,
+              x: sample.x,
+              y: sample.y,
+              distance: null,
+              maxDrift: null,
+            });
           } else if (
             sample.timestamp - lastDwellUpdate >= 100 ||
             (dwellResult.progress === 0 && lastReportedProgress > 0)
@@ -311,13 +344,24 @@ export default function App() {
               progress: dwellResult.progress,
               x: sample.x,
               y: sample.y,
+              distance: dwellDetectorRef.current.getAnchorDistance({
+                x: sample.x,
+                y: sample.y,
+              }),
+              maxDrift: dwellDetectorRef.current.getMaxDrift(),
             });
           }
         } else {
           dwellDetectorRef.current.reset();
           if (lastReportedProgress > 0) {
             lastReportedProgress = 0;
-            setDwellUi({ progress: 0, x: sample.x, y: sample.y });
+            setDwellUi({
+              progress: 0,
+              x: sample.x,
+              y: sample.y,
+              distance: null,
+              maxDrift: null,
+            });
           }
         }
       }
@@ -749,6 +793,13 @@ export default function App() {
             cameras={cameras}
             selectedDeviceId={selectedDeviceId}
             onCameraChange={handleCameraChange}
+            showDwellDiagnostics={dwellEnabled}
+            dwellDistance={dwellUi.distance}
+            dwellProgress={dwellUi.progress}
+            dwellMaxDrift={dwellUi.maxDrift}
+            viewportWidth={viewport.width}
+            viewportHeight={viewport.height}
+            deviceKind={deviceProfile.kind}
           />
         </section>
       ) : null}

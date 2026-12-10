@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  dwellGraceMs,
+  dwellRadiusPx,
   getDeviceProfile,
   getScaleForDevice,
   LAPTOP_POINTER_SCALE,
@@ -61,5 +63,22 @@ describe("deviceProfile", () => {
       uiScale: LAPTOP_UI_SCALE,
       pointerScale: LAPTOP_POINTER_SCALE,
     });
+  });
+
+  it("computes screen-relative dwell radius and grace period for phone and laptop", () => {
+    const laptop = { kind: "laptop" };
+    const phone = { kind: "phone" };
+
+    expect(dwellRadiusPx(laptop, 1280, 800)).toBe(40);
+    expect(dwellRadiusPx(laptop, 390, 844)).toBe(40);
+    expect(dwellGraceMs(laptop)).toBe(300);
+
+    // 390 x 844: 0.08 * 390 = 31.2 -> clamped to min 40
+    expect(dwellRadiusPx(phone, 390, 844)).toBe(40);
+    // 600 x 900: 0.08 * 600 = 48
+    expect(dwellRadiusPx(phone, 600, 900)).toBeCloseTo(48);
+    // 1080 x 2340: 0.08 * 1080 = 86.4
+    expect(dwellRadiusPx(phone, 1080, 2340)).toBeCloseTo(86.4);
+    expect(dwellGraceMs(phone)).toBe(500);
   });
 });

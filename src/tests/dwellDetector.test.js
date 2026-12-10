@@ -200,4 +200,28 @@ describe("createDwellDetector", () => {
       y: 300,
     });
   });
+
+  it("exposes anchor distance and max drift during an active dwell", () => {
+    const detector = createDwellDetector({
+      radius: 40,
+      dwellMs: 1000,
+      rearmDistance: 60,
+      graceMs: 300,
+    });
+
+    // Before anchor starts -> null
+    expect(detector.getAnchorDistance({ x: 100, y: 100 })).toBeNull();
+    expect(detector.getMaxDrift()).toBeNull();
+
+    detector.update({ x: 100, y: 100 }, 0);
+    expect(detector.getAnchorDistance({ x: 130, y: 140 })).toBeCloseTo(50);
+
+    detector.update({ x: 130, y: 100 }, 200);
+    // Max drift so far is 30 px
+    expect(detector.getMaxDrift()).toBeCloseTo(30);
+
+    // Brief excursion to (160, 100) within grace -> max drift becomes 60 px
+    detector.update({ x: 160, y: 100 }, 300);
+    expect(detector.getMaxDrift()).toBeCloseTo(60);
+  });
 });

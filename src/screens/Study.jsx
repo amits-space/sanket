@@ -227,6 +227,7 @@ export default function Study({
         key={`${activeCode}-${device}-${nextBlock.blockNumber}`}
         participantId={activeCode}
         device={device}
+        deviceProfile={deviceProfile}
         block={nextBlock}
         savedCalibration={savedCalibration}
         lightingConditionRef={lightingConditionRef}

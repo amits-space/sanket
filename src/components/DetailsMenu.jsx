@@ -1,24 +1,35 @@
-// Renders an expandable Details menu containing tracking status, camera picker, numbers, and gesture progress.
+/* global __APP_VERSION__ */
+
+// Renders an expandable Details menu containing tracking status, camera picker, numbers, and dwell diagnostics.
 export default function DetailsMenu({
   open,
   onToggle,
-  yaw,
-  pitch,
-  x,
-  y,
-  confidence,
-  brightness,
-  lightingCondition,
-  dwellMs,
-  fps,
-  status,
+  yaw = 0,
+  pitch = 0,
+  x = 0,
+  y = 0,
+  confidence = 0,
+  brightness = null,
+  lightingCondition = null,
+  dwellMs = null,
+  fps = 0,
+  status = "",
   gestureStep = 0,
-  cameraName,
+  cameraName = "Front camera",
   cameras = [],
   selectedDeviceId = "",
   onCameraChange,
+  showDwellDiagnostics = false,
+  dwellDistance = null,
+  dwellProgress = 0,
+  dwellMaxDrift = null,
+  viewportWidth = 0,
+  viewportHeight = 0,
+  deviceKind = "laptop",
 }) {
   const confidencePercent = Math.round(confidence * 100);
+  const buildVersion =
+    typeof __APP_VERSION__ !== "undefined" ? __APP_VERSION__ : "unknown";
 
   return (
     <aside className={open ? "details-menu open" : "details-menu"}>
@@ -42,27 +53,29 @@ export default function DetailsMenu({
         <div id="details-menu-body" className="details-body">
           <p>Status: {status}</p>
 
-          <div className="camera-row">
-            <span className="camera-label">Camera</span>
-            {cameras.length > 1 ? (
-              <select
-                className="camera-select"
-                value={selectedDeviceId}
-                onChange={onCameraChange}
-                aria-label="Select Camera"
-              >
-                {cameras.map((cam, idx) => (
-                  <option key={cam.deviceId || idx} value={cam.deviceId}>
-                    {cam.label || `Camera ${idx + 1}`}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <span className="camera-value">
-                {cameraName || "Front camera"}
-              </span>
-            )}
-          </div>
+          {onCameraChange ? (
+            <div className="camera-row">
+              <span className="camera-label">Camera</span>
+              {cameras.length > 1 ? (
+                <select
+                  className="camera-select"
+                  value={selectedDeviceId}
+                  onChange={onCameraChange}
+                  aria-label="Select Camera"
+                >
+                  {cameras.map((cam, idx) => (
+                    <option key={cam.deviceId || idx} value={cam.deviceId}>
+                      {cam.label || `Camera ${idx + 1}`}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <span className="camera-value">
+                  {cameraName || "Front camera"}
+                </span>
+              )}
+            </div>
+          ) : null}
 
           <p>Yaw: {Number(yaw).toFixed(2)}</p>
           <p>Pitch: {Number(pitch).toFixed(2)}</p>
@@ -78,8 +91,29 @@ export default function DetailsMenu({
           </p>
           <p>Dwell: {dwellMs ? `${Math.round(dwellMs)} ms` : "--"}</p>
           <p>FPS: {fps}</p>
-          {gestureStep > 0 ? (
-            <p>Gesture: {gestureStep} of 3</p>
+          {gestureStep > 0 ? <p>Gesture: {gestureStep} of 3</p> : null}
+
+          {showDwellDiagnostics ? (
+            <>
+              <p>
+                Dwell distance from anchor:{" "}
+                {dwellDistance !== null && dwellDistance !== undefined
+                  ? `${Math.round(dwellDistance)} px`
+                  : "--"}
+              </p>
+              <p>Dwell progress: {Number(dwellProgress || 0).toFixed(2)}</p>
+              <p>
+                Max drift this dwell:{" "}
+                {dwellMaxDrift !== null && dwellMaxDrift !== undefined
+                  ? `${Math.round(dwellMaxDrift)} px`
+                  : "--"}
+              </p>
+              <p>
+                Viewport: {viewportWidth} x {viewportHeight} px
+              </p>
+              <p>Device: {deviceKind}</p>
+              <p>Build: {buildVersion}</p>
+            </>
           ) : null}
         </div>
       ) : null}

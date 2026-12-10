@@ -10,11 +10,14 @@ export function createDwellDetector({
   rearmDistance = 60,
   graceMs = 300,
 } = {}) {
+  let activeRadius = Math.max(1, radius);
   let activeDwellMs = Math.max(1, dwellMs);
+  let activeGraceMs = Math.max(0, graceMs);
   let anchor = null;
   let anchorTime = 0;
   let lastInsideTime = 0;
   let lastProgress = 0;
+  let maxDrift = 0;
   let armed = true;
   let fired = false;
   let lastClick = null;
@@ -25,6 +28,7 @@ export function createDwellDetector({
     anchorTime = 0;
     lastInsideTime = 0;
     lastProgress = 0;
+    maxDrift = 0;
     armed = true;
     fired = false;
     lastClick = null;
@@ -33,6 +37,34 @@ export function createDwellDetector({
   // Updates the dwell duration in milliseconds without clearing current state.
   function setDwellMs(nextDwellMs) {
     activeDwellMs = Math.max(1, nextDwellMs);
+  }
+
+  // Updates the dwell radius and grace period without resetting active dwell state.
+  function setConfig({ radius: nextRadius, graceMs: nextGraceMs } = {}) {
+    if (Number.isFinite(nextRadius)) {
+      activeRadius = Math.max(1, nextRadius);
+    }
+    if (Number.isFinite(nextGraceMs)) {
+      activeGraceMs = Math.max(0, nextGraceMs);
+    }
+  }
+
+  // Returns the pixel distance between the given point and the current dwell anchor, or null.
+  function getAnchorDistance(point) {
+    if (
+      !anchor ||
+      !point ||
+      !Number.isFinite(point.x) ||
+      !Number.isFinite(point.y)
+    ) {
+      return null;
+    }
+    return distanceBetween(point, anchor);
+  }
+
+  // Returns the largest distance from the anchor observed during the current dwell, or null.
+  function getMaxDrift() {
+    return anchor ? maxDrift : null;
   }
 
   // Advances dwell state with the latest pointer position and timestamp.
@@ -48,6 +80,7 @@ export function createDwellDetector({
         anchorTime = timestamp;
         lastInsideTime = timestamp;
         lastProgress = 0;
+        maxDrift = 0;
         fired = false;
       }
       return { progress: 0, clicked: false };
@@ -58,11 +91,15 @@ export function createDwellDetector({
       anchorTime = timestamp;
       lastInsideTime = timestamp;
       lastProgress = 0;
+      maxDrift = 0;
       fired = false;
       return { progress: 0, clicked: false };
     }
 
-    if (distanceBetween(point, anchor) <= radius) {
+    const distance = distanceBetween(point, anchor);
+    maxDrift = Math.max(maxDrift, distance);
+
+    if (distance <= activeRadius) {
       lastInsideTime = timestamp;
       const elapsed = Math.max(0, timestamp - anchorTime);
       const progress = Math.min(1, elapsed / activeDwellMs);
@@ -74,6 +111,7 @@ export function createDwellDetector({
         armed = false;
         anchor = null;
         lastProgress = 0;
+        maxDrift = 0;
         return {
           progress: 1,
           clicked: true,
@@ -85,7 +123,7 @@ export function createDwellDetector({
       return { progress, clicked: false };
     }
 
-    if (timestamp - lastInsideTime < graceMs) {
+    if (timestamp - lastInsideTime < activeGraceMs) {
       return { progress: lastProgress, clicked: false };
     }
 
@@ -93,9 +131,17 @@ export function createDwellDetector({
     anchorTime = timestamp;
     lastInsideTime = timestamp;
     lastProgress = 0;
+    maxDrift = 0;
     fired = false;
     return { progress: 0, clicked: false };
   }
 
-  return { update, reset, setDwellMs };
+  return {
+    update,
+    reset,
+    setDwellMs,
+    setConfig,
+    getAnchorDistance,
+    getMaxDrift,
+  };
 }

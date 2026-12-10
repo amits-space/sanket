@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import DetailsMenu from "../components/DetailsMenu.jsx";
 import DwellRing, { DWELL_RING_OFFSET } from "../components/DwellRing.jsx";
 import Target from "../components/Target.jsx";
 import {
@@ -7,6 +8,7 @@ import {
   movementAxis,
 } from "../metrics/targets.js";
 import { getDefaultSettingsFor } from "../settings/defaults.js";
+import { dwellGraceMs, dwellRadiusPx } from "../settings/deviceProfile.js";
 import { createDwellDetector } from "../tracking/dwellDetector.js";
 import { adjustSettingsForLighting } from "../tracking/lighting.js";
 
@@ -17,6 +19,7 @@ const TARGETS_PER_ROUND = 9;
 export default function Tapping({
   participantId,
   device,
+  deviceProfile,
   block,
   savedCalibration,
   lightingConditionRef,
@@ -30,11 +33,26 @@ export default function Tapping({
   const [stage, setStage] = useState("ready");
   const [trialIndex, setTrialIndex] = useState(0);
   const [dwellUi, setDwellUi] = useState({ progress: 0, x: 0, y: 0 });
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [diag, setDiag] = useState({
+    yaw: 0,
+    pitch: 0,
+    x: 0,
+    y: 0,
+    confidence: 0,
+    brightness: null,
+    fps: 0,
+    status: "Starting...",
+    anchorDistance: null,
+    maxDrift: null,
+  });
   const [faceDetected, setFaceDetected] = useState(true);
   const [viewport, setViewport] = useState(() => ({
     width: window.innerWidth,
     height: window.innerHeight,
   }));
+
+  const activeProfile = deviceProfile || { kind: device };
 
   const ringRef = useRef(null);
   const trialsRef = useRef([]);
@@ -50,17 +68,22 @@ export default function Tapping({
       ? savedCalibration
       : getDefaultSettingsFor(device);
 
-  // Updates viewport dimensions if the screen rotates or resizes.
+  // Updates viewport dimensions and dwell detector radius if the screen rotates or resizes.
   useEffect(() => {
     function handleResize() {
-      setViewport({
-        width: window.innerWidth,
-        height: window.innerHeight,
-      });
+      const nextWidth = window.innerWidth;
+      const nextHeight = window.innerHeight;
+      setViewport({ width: nextWidth, height: nextHeight });
+      if (dwellDetectorRef.current?.setConfig) {
+        dwellDetectorRef.current.setConfig({
+          radius: dwellRadiusPx(activeProfile, nextWidth, nextHeight),
+          graceMs: dwellGraceMs(activeProfile),
+        });
+      }
     }
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
-  }, []);
+  }, [activeProfile]);
 
   // Restores pointer visibility and clears listeners when leaving the tapping screen.
   useEffect(() => {
@@ -199,14 +222,22 @@ export default function Tapping({
     }
 
     const detector = createDwellDetector({
-      radius: 40,
+      radius: dwellRadiusPx(
+        activeProfile,
+        window.innerWidth,
+        window.innerHeight
+      ),
       dwellMs: baseSettings.dwellMs,
       rearmDistance: 60,
+      graceMs: dwellGraceMs(activeProfile),
     });
     dwellDetectorRef.current = detector;
 
     let lastDwellUi = 0;
     let lastProgress = 0;
+    let lastDiagUpdate = 0;
+    let lastBrightness = null;
+    const frameTimes = [];
     let lastAppliedCondition = lightingConditionRef.current;
 
     applySettings(
@@ -219,6 +250,7 @@ export default function Tapping({
 
     registerSampleListener((sample) => {
       if (sample.brightness !== null && sample.brightness !== undefined) {
+        lastBrightness = sample.brightness;
         const currentCondition = lightingConditionRef.current;
         if (currentCondition !== lastAppliedCondition) {
           lastAppliedCondition = currentCondition;
@@ -230,6 +262,12 @@ export default function Tapping({
             )
           );
         }
+      }
+
+      frameTimes.push(sample.timestamp);
+      const windowStart = sample.timestamp - 1000;
+      while (frameTimes.length > 0 && frameTimes[0] < windowStart) {
+        frameTimes.shift();
       }
 
       const ring = ringRef.current;
@@ -245,6 +283,21 @@ export default function Tapping({
           lastProgress = 0;
           setDwellUi({ progress: 0, x: sample.x, y: sample.y });
         }
+        if (sample.timestamp - lastDiagUpdate >= 200) {
+          lastDiagUpdate = sample.timestamp;
+          setDiag({
+            yaw: sample.yaw,
+            pitch: sample.pitch,
+            x: sample.x,
+            y: sample.y,
+            confidence: sample.confidence,
+            brightness: lastBrightness,
+            fps: frameTimes.length,
+            status: "No face detected",
+            anchorDistance: null,
+            maxDrift: null,
+          });
+        }
         return;
       }
 
@@ -253,6 +306,27 @@ export default function Tapping({
         { x: sample.x, y: sample.y },
         sample.timestamp
       );
+      const anchorDistance = detector.getAnchorDistance({
+        x: sample.x,
+        y: sample.y,
+      });
+      const maxDrift = detector.getMaxDrift();
+
+      if (sample.timestamp - lastDiagUpdate >= 200) {
+        lastDiagUpdate = sample.timestamp;
+        setDiag({
+          yaw: sample.yaw,
+          pitch: sample.pitch,
+          x: sample.x,
+          y: sample.y,
+          confidence: sample.confidence,
+          brightness: lastBrightness,
+          fps: frameTimes.length,
+          status: "Face detected",
+          anchorDistance,
+          maxDrift,
+        });
+      }
 
       if (dwellResult.clicked) {
         lastDwellUi = sample.timestamp;
@@ -400,13 +474,41 @@ export default function Tapping({
       ))}
 
       {block.pointerMethod === "head" ? (
-        <DwellRing
-          ref={ringRef}
-          progress={dwellUi.progress}
-          x={dwellUi.x}
-          y={dwellUi.y}
-          visible={faceDetected}
-        />
+        <>
+          <DwellRing
+            ref={ringRef}
+            progress={dwellUi.progress}
+            x={dwellUi.x}
+            y={dwellUi.y}
+            visible={faceDetected}
+          />
+          <div
+            className="tapping-details-wrap"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <DetailsMenu
+              open={detailsOpen}
+              onToggle={() => setDetailsOpen((prev) => !prev)}
+              yaw={diag.yaw}
+              pitch={diag.pitch}
+              x={diag.x}
+              y={diag.y}
+              confidence={diag.confidence}
+              brightness={diag.brightness}
+              lightingCondition={lightingConditionRef.current}
+              dwellMs={baseSettings.dwellMs}
+              fps={diag.fps}
+              status={diag.status}
+              showDwellDiagnostics
+              dwellDistance={diag.anchorDistance}
+              dwellProgress={dwellUi.progress}
+              dwellMaxDrift={diag.maxDrift}
+              viewportWidth={viewport.width}
+              viewportHeight={viewport.height}
+              deviceKind={activeProfile.kind}
+            />
+          </div>
+        </>
       ) : null}
     </section>
   );

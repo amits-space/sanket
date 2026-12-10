@@ -1,9 +1,22 @@
+import { execSync } from "node:child_process";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 
+// Reads the short git commit hash at build time, falling back to "unknown".
+function getGitCommitHash() {
+  try {
+    return execSync("git rev-parse --short HEAD").toString().trim() || "unknown";
+  } catch {
+    return "unknown";
+  }
+}
+
 // Vite setup: serve React, bundle the app, and generate the PWA manifest and service worker.
 export default defineConfig({
+  define: {
+    __APP_VERSION__: JSON.stringify(getGitCommitHash()),
+  },
   plugins: [
     react(),
     VitePWA({
