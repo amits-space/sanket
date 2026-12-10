@@ -237,9 +237,19 @@ body.phone .tracker-screen.narrow .tracker-controls {
   line-height: 1.2;
 }
 
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+}
+
 .center-button,
 .primary-btn,
-.secondary-btn {
+.secondary-btn,
+.btn-primary,
+.btn-secondary,
+.btn-danger {
   min-height: 48px;
   padding: var(--space-3) var(--space-4);
   font-family: var(--font-sans);
@@ -250,25 +260,128 @@ body.phone .tracker-screen.narrow .tracker-controls {
 }
 
 .center-button,
-.primary-btn {
+.primary-btn,
+.btn-primary {
   background: var(--accent);
   color: var(--accent-ink);
   border: 1px solid var(--accent);
+  font-weight: 700;
 }
 
 .center-button:hover,
-.primary-btn:hover {
+.primary-btn:hover,
+.btn-primary:hover {
   filter: brightness(1.08);
 }
 
-.secondary-btn {
+.secondary-btn,
+.btn-secondary {
   background: transparent;
   color: var(--text);
   border: 1px solid var(--border);
 }
 
-.secondary-btn:hover {
+.secondary-btn:hover,
+.btn-secondary:hover {
   background: var(--surface-2);
+}
+
+.btn-danger {
+  background: var(--surface);
+  color: var(--danger);
+  border: 1px solid var(--danger);
+}
+
+.btn-danger:hover {
+  background: rgba(248, 113, 113, 0.14);
+}
+
+.switch-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  text-align: left;
+}
+
+.switch-control {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+.switch-track {
+  position: relative;
+  display: inline-block;
+  width: 44px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.switch-track.on {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.switch-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--text);
+}
+
+.switch-track.on .switch-knob {
+  transform: translateX(20px);
+  background: var(--accent-ink);
+}
+
+.switch-state {
+  min-width: 24px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 32px;
+  padding: var(--space-1) var(--space-3);
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: calc(var(--text-body) * var(--ui-scale, 1));
+  font-weight: 600;
+}
+
+.status-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.status-success .status-dot {
+  background: var(--success);
+}
+
+.status-danger .status-dot {
+  background: var(--danger);
+}
+
+.status-warning .status-dot {
+  background: var(--warning);
+}
+
+.status-muted .status-dot {
+  background: var(--text-muted);
 }
 
 .large-btn {

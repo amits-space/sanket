@@ -894,7 +894,7 @@ export default function App() {
               {mouseMode ? "Use head camera" : "Use mouse instead"}
             </button>
           </div>
-          <div className="settings-card">
+          <div className="settings-card card">
             <h2>Settings</h2>
             <div className="settings-field">
               <label htmlFor="home-camera-select">Camera</label>
@@ -919,20 +919,44 @@ export default function App() {
             <div className="settings-switches">
               <button
                 type="button"
-                className="secondary-btn settings-switch"
+                className="btn-secondary settings-switch switch-btn"
                 aria-pressed={dwellEnabled}
                 onClick={handleToggleDwell}
               >
-                Dwell click: {dwellEnabled ? "on" : "off"}
+                <span className="switch-label">Dwell click:</span>
+                <span className="switch-control">
+                  <span
+                    className={dwellEnabled ? "switch-track on" : "switch-track"}
+                    aria-hidden="true"
+                  >
+                    <span className="switch-knob" />
+                  </span>
+                  <span className="switch-state">
+                    {dwellEnabled ? "on" : "off"}
+                  </span>
+                </span>
               </button>
               <button
                 type="button"
-                className="secondary-btn settings-switch"
+                className="btn-secondary settings-switch switch-btn"
                 aria-pressed={mouthClickEnabled}
                 disabled={mouseMode}
                 onClick={handleToggleMouthClick}
               >
-                Mouth click: {mouthClickEnabled ? "on" : "off"}
+                <span className="switch-label">Mouth click:</span>
+                <span className="switch-control">
+                  <span
+                    className={
+                      mouthClickEnabled ? "switch-track on" : "switch-track"
+                    }
+                    aria-hidden="true"
+                  >
+                    <span className="switch-knob" />
+                  </span>
+                  <span className="switch-state">
+                    {mouthClickEnabled ? "on" : "off"}
+                  </span>
+                </span>
               </button>
             </div>
           </div>
