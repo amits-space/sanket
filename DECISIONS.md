@@ -112,3 +112,26 @@ Each dot is shown for `2500 ms`, and only samples between `1000 ms` and `2500 ms
 - **Storage keys and defaults:** `DWELL_KEY = "sanket.dwellEnabled"` (default `true`), `MOUTH_KEY = "sanket.mouthClickEnabled"` (default `false`), and `CAMERA_KEY = "sanket.cameraDeviceId"` (default `""`).
 - **Camera fallback rule (`pickCameraId`):** On `onCameraReady`, if a saved `deviceId` is still present in the video input list, switch to it once; if the saved camera is missing, fall back to the first available video camera.
 - **Dwell and mouth click on Home:** Both global detectors run on `"home"`, `"tracker"`, and `"board"` (and never in mouse mode or on `tapping`, `calibrate`, `study`, `consent`, `sus`, or `results`), and `App.jsx` resets detectors on every `screen` change so a dwell click never carries progress into the next screen.
+
+## 19. Visual design
+- **Pre-redesign audit:** `src/index.css` used hard-coded hex colors (`#0e1116`, `#111827`, `#222a38`, `#f5f7fa`, `#0d6efd`, etc.), ad-hoc `px` spacing/radii, and repeated card/button rules. Inline styles were limited to dynamic coordinates (`DwellRing.jsx` `left`/`top`/`display`, `Target.jsx` position/size, `Calibrate.jsx` calibration dot position), SVG presentation (`Pointer.jsx` `display`/`overflow`), and one static spacer (`style={{ marginTop: "16px" }}` on the hold stage in `Calibrate.jsx`, replaced by `.hold-actions` in CSS).
+- **Design tokens (`src/index.css` `:root`):**
+  - Palette: `--bg: #0b0f14`, `--surface: #151b23`, `--surface-2: #1c2430`, `--border: #263041`, `--text: #e6edf3`, `--text-muted: #9aa7b4`, `--accent: #38bdf8`, `--accent-ink: #04111a`, `--success: #34d399`, `--warning: #fbbf24`, `--danger: #f87171`.
+  - Spacing & radii: `--space-1` (`4px`), `--space-2` (`8px`), `--space-3` (`12px`), `--space-4` (`16px`), `--space-5` (`24px`), `--space-6` (`32px`); `--radius-sm` (`8px`), `--radius-md` (`12px`), `--radius-lg` (`16px`).
+  - Type scale & font stack: `--text-small` (`14px`, captions only), `--text-body` (`16px`), `--text-large` (`20px`), `--text-heading` (`28px`), `--text-display` (`36px`), using the system font stack `system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif` with zero remote font requests so the PWA stays 100% functional offline. Preserved `--ui-scale` and `--pointer-scale` multipliers.
+- **WCAG 2.1 contrast ratios (all >= 4.5:1):**
+  - `--text` (`#e6edf3`) on `--bg` (`#0b0f14`): `16.27:1`
+  - `--text` (`#e6edf3`) on `--surface` (`#151b23`): `14.65:1`
+  - `--text` (`#e6edf3`) on `--surface-2` (`#1c2430`): `13.22:1`
+  - `--text-muted` (`#9aa7b4`) on `--bg` (`#0b0f14`): `7.83:1`
+  - `--text-muted` (`#9aa7b4`) on `--surface` (`#151b23`): `7.06:1`
+  - `--text-muted` (`#9aa7b4`) on `--surface-2` (`#1c2430`): `6.37:1`
+  - `--accent-ink` (`#04111a`) on `--accent` (`#38bdf8`): `8.91:1`
+  - `--accent` (`#38bdf8`) on `--bg` (`#0b0f14`): `8.97:1`
+  - `--accent` (`#38bdf8`) on `--surface` (`#151b23`): `8.08:1`
+  - `--success` (`#34d399`) on `--surface` (`#151b23`): `9.01:1`
+  - `--warning` (`#fbbf24`) on `--surface` (`#151b23`): `10.37:1`
+  - `--danger` (`#f87171`) on `--surface` (`#151b23`): `6.26:1`
+- **Accessible components & motion:** All buttons/switches enforce `min-height: 48px` and a `3px solid var(--accent)` `:focus-visible` ring. `StatusChip` always pairs a colored dot with status text. `Pointer` adds a subtle CSS `drop-shadow` without altering SVG size or the `(0, 0)` tip hotspot, and `DwellRing` uses `var(--accent)` over a muted cyan track. Motion uses a `200ms` screen fade-in, `150ms` hover/focus/switch transitions, and `100ms` ring progress animation inside `@media (prefers-reduced-motion: no-preference)`, disabled completely under `@media (prefers-reduced-motion: reduce)`.
+- **Study integrity on `Tapping.jsx`:** Target sizes, spacing, and contrast were preserved, and zero hit/miss color, sound, or feedback was added during tapping blocks. Consent placeholder (`[to be filled in by the researcher]`) and all study storage/math rules are unchanged.
+- **Browser check caveat:** Playwright is not installed in the workspace, so headless screenshots were not captured; visual checks on real laptop and phone screens remain blank in `docs/phone-test-checklist.md`.

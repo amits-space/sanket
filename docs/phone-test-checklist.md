@@ -89,3 +89,10 @@ Fill in each box by hand after deploying the HTTPS preview to Vercel.
 - [ ] Choosing a different camera on the home page switches the camera, and reloading keeps that camera — Result: _______________
 - [ ] The Settings card fits at 390 px portrait and 844 px landscape without overlap — Result: _______________
 - [ ] The Details menu no longer has the three controls, and still opens and closes — Result: _______________
+
+## Visual checks
+- [ ] All text and controls are easy to read (no muted text too faint, no status shown by colour alone) — Result: _______________
+- [ ] Tabbing across Home, Tracker, and Study buttons shows a clear 3 px accent focus ring — Result: _______________
+- [ ] Home grid, Settings switches, and Tracker top controls fit at 390 px wide without overlapping the arrow or camera preview — Result: _______________
+- [ ] Tapping block shows the thin accent progress bar above the count and gives zero hit/miss feedback during a block — Result: _______________
+- [ ] With system Reduce Motion enabled, screen fade-in and button/ring transitions turn off — Result: _______________
