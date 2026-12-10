@@ -87,7 +87,7 @@ export default function Board({
           <button
             type="button"
             data-dwell="true"
-            className="secondary-btn"
+            className="btn-danger"
             onClick={handleClear}
           >
             Clear
@@ -95,7 +95,7 @@ export default function Board({
           {!mouseMode && onEnableMouseMode ? (
             <button
               type="button"
-              className="secondary-btn"
+              className="btn-secondary"
               onClick={onEnableMouseMode}
             >
               Use mouse instead
@@ -104,7 +104,7 @@ export default function Board({
           <button
             type="button"
             data-dwell="true"
-            className="secondary-btn"
+            className="btn-secondary"
             onClick={onBack}
           >
             Back
@@ -118,7 +118,7 @@ export default function Board({
             key={word}
             type="button"
             data-dwell="true"
-            className="board-tile"
+            className="board-tile card"
             onClick={() => handleSelectTile(word)}
           >
             {word}

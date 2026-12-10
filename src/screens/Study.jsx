@@ -184,7 +184,7 @@ export default function Study({
       : "landscape";
     return (
       <section className="study-screen">
-        <div className="panel-card">
+        <div className="panel-card card">
           <h2>Device Check ({activeCode})</h2>
           <ul className="results-list">
             <li>Detected device: {device}</li>
@@ -261,7 +261,7 @@ export default function Study({
   if (stage === "complete") {
     return (
       <section className="study-screen">
-        <div className="panel-card">
+        <div className="panel-card card">
           <h2>Session complete ({activeCode} — {device})</h2>
           <p className="lead-text">
             All {plan.length} blocks and the SUS questionnaire are saved.
@@ -293,7 +293,7 @@ export default function Study({
 
   return (
     <section className="study-screen">
-      <div className="panel-card">
+      <div className="panel-card card">
         <h2>Study Session</h2>
         <div className="participant-box">
           <label htmlFor="study-participant">Participant code</label>

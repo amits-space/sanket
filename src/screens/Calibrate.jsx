@@ -143,7 +143,7 @@ export default function Calibrate({
   return (
     <section className="calibrate-screen">
       {stage === "instructions" ? (
-        <div className="panel-card">
+        <div className="panel-card card">
           <h2>Personalize Sanket ({participantId})</h2>
           <p className="lead-text">
             Follow the red dot with your head. Move only as far as is comfortable.
@@ -175,10 +175,10 @@ export default function Calibrate({
       ) : null}
 
       {stage === "hold" ? (
-        <div className="panel-card">
+        <div className="panel-card card">
           <h2>Hold your head still</h2>
           <p className="countdown-number">{holdSeconds}</p>
-          <div className="button-row" style={{ marginTop: "16px" }}>
+          <div className="button-row hold-actions">
             <button type="button" className="secondary-btn" onClick={onBack}>
               Back
             </button>
@@ -187,7 +187,7 @@ export default function Calibrate({
       ) : null}
 
       {stage === "results" && result ? (
-        <div className="panel-card">
+        <div className="panel-card card">
           <h2>Calibration results ({participantId})</h2>
           <ul className="results-list">
             <li>
@@ -218,7 +218,7 @@ export default function Calibrate({
       ) : null}
 
       {stage === "error" ? (
-        <div className="panel-card">
+        <div className="panel-card card">
           <h2>Calibration could not finish</h2>
           <p className="error-text">{errorMessage}</p>
           <div className="button-row">

@@ -118,6 +118,21 @@ export default function Results({ initialParticipantId, onBack }) {
           </div>
         </div>
 
+        <div className="summary-stats-grid card">
+          <div className="summary-stat">
+            <span className="summary-stat-value">{blockRows.length}</span>
+            <span className="summary-stat-label">Study blocks</span>
+          </div>
+          <div className="summary-stat">
+            <span className="summary-stat-value">{filteredTrials.length}</span>
+            <span className="summary-stat-label">Logged trials</span>
+          </div>
+          <div className="summary-stat">
+            <span className="summary-stat-value">{filteredSus.length}</span>
+            <span className="summary-stat-label">SUS responses</span>
+          </div>
+        </div>
+
         {blockRows.length === 0 ? (
           <p className="lead-text">No study blocks recorded yet.</p>
         ) : (
@@ -167,7 +182,7 @@ export default function Results({ initialParticipantId, onBack }) {
           </div>
         )}
 
-        <div className="sus-summary">
+        <div className="sus-summary card">
           <h3>SUS Scores</h3>
           {filteredSus.length === 0 ? (
             <p>No SUS scores recorded yet.</p>
@@ -186,7 +201,7 @@ export default function Results({ initialParticipantId, onBack }) {
         <div className="button-row results-actions">
           <button
             type="button"
-            className="primary-btn"
+            className="btn-primary"
             disabled={filteredTrials.length === 0}
             onClick={handleDownloadTrials}
           >
@@ -194,7 +209,7 @@ export default function Results({ initialParticipantId, onBack }) {
           </button>
           <button
             type="button"
-            className="primary-btn"
+            className="btn-secondary"
             disabled={blockRows.length === 0}
             onClick={handleDownloadBlocks}
           >
@@ -202,7 +217,7 @@ export default function Results({ initialParticipantId, onBack }) {
           </button>
           <button
             type="button"
-            className="primary-btn"
+            className="btn-secondary"
             disabled={filteredSus.length === 0}
             onClick={handleDownloadSus}
           >
@@ -211,19 +226,19 @@ export default function Results({ initialParticipantId, onBack }) {
           {activeFilter !== "ALL" ? (
             <button
               type="button"
-              className="secondary-btn"
+              className="btn-danger"
               onClick={() => setConfirmClear((prev) => !prev)}
             >
               Clear this participant&apos;s data
             </button>
           ) : null}
-          <button type="button" className="secondary-btn" onClick={onBack}>
+          <button type="button" className="btn-secondary" onClick={onBack}>
             Back
           </button>
         </div>
 
         {confirmClear && activeFilter !== "ALL" ? (
-          <div className="panel-card confirm-clear-box">
+          <div className="panel-card card confirm-clear-box">
             <p>
               Delete trials, study progress, consent, and SUS scores for{" "}
               <strong>{activeFilter}</strong>?
@@ -239,14 +254,14 @@ export default function Results({ initialParticipantId, onBack }) {
             <div className="button-row">
               <button
                 type="button"
-                className="primary-btn"
+                className="btn-danger"
                 onClick={handleConfirmClear}
               >
                 Confirm clear
               </button>
               <button
                 type="button"
-                className="secondary-btn"
+                className="btn-secondary"
                 onClick={() => {
                   setConfirmClear(false);
                   setClearCalibration(false);

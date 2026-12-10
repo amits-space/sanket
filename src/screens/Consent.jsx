@@ -16,7 +16,7 @@ export default function Consent({ participantId, onConsent, onBack }) {
 
   return (
     <section className="study-screen">
-      <div className="panel-card consent-card">
+      <div className="panel-card card consent-card">
         <h2>Participant Consent ({participantId})</h2>
         <div className="consent-text">
           <p>

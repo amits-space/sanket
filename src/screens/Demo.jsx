@@ -239,7 +239,7 @@ export default function Demo({
   if (stage === "instructions") {
     return (
       <section className="study-screen">
-        <div className="panel-card">
+        <div className="panel-card card">
           <h2>Quick demo</h2>
           <p className="lead-text">
             Move the pointer to the highlighted target and hold it still. Or use
@@ -248,7 +248,7 @@ export default function Demo({
           <div className="button-row">
             <button
               type="button"
-              className="primary-btn"
+              className="btn-primary"
               onClick={handleStart}
             >
               Start
@@ -256,13 +256,13 @@ export default function Demo({
             {!mouseMode && onEnableMouseMode ? (
               <button
                 type="button"
-                className="secondary-btn"
+                className="btn-secondary"
                 onClick={onEnableMouseMode}
               >
                 Use mouse instead
               </button>
             ) : null}
-            <button type="button" className="secondary-btn" onClick={onBack}>
+            <button type="button" className="btn-secondary" onClick={onBack}>
               Back
             </button>
           </div>
@@ -274,32 +274,39 @@ export default function Demo({
   if (stage === "results" && summary) {
     return (
       <section className="study-screen">
-        <div className="panel-card">
+        <div className="panel-card card">
           <h2>Quick demo results</h2>
-          <ul className="results-list">
-            <li>
-              Hits: {summary.hits} of {summary.total}
-            </li>
-            <li>
-              Error rate:{" "}
-              {summary.errorRatePercent === null
-                ? "n/a"
-                : `${summary.errorRatePercent}%`}
-            </li>
-            <li>
-              Mean movement time:{" "}
-              {summary.meanMtMs === null ? "n/a" : `${summary.meanMtMs} ms`}
-            </li>
-          </ul>
+          <div className="summary-stats-grid">
+            <div className="summary-stat">
+              <span className="summary-stat-value">
+                {summary.hits} of {summary.total}
+              </span>
+              <span className="summary-stat-label">Hits</span>
+            </div>
+            <div className="summary-stat">
+              <span className="summary-stat-value">
+                {summary.errorRatePercent === null
+                  ? "n/a"
+                  : `${summary.errorRatePercent}%`}
+              </span>
+              <span className="summary-stat-label">Error rate</span>
+            </div>
+            <div className="summary-stat">
+              <span className="summary-stat-value">
+                {summary.meanMtMs === null ? "n/a" : `${summary.meanMtMs} ms`}
+              </span>
+              <span className="summary-stat-label">Mean movement time</span>
+            </div>
+          </div>
           <div className="button-row">
             <button
               type="button"
-              className="primary-btn"
+              className="btn-primary"
               onClick={handleStart}
             >
               Run again
             </button>
-            <button type="button" className="secondary-btn" onClick={onBack}>
+            <button type="button" className="btn-secondary" onClick={onBack}>
               Back
             </button>
           </div>

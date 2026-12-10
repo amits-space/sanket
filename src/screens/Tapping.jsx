@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import DetailsMenu from "../components/DetailsMenu.jsx";
 import DwellRing, { DWELL_RING_OFFSET } from "../components/DwellRing.jsx";
+import StatusChip from "../components/StatusChip.jsx";
 import Target from "../components/Target.jsx";
 import {
   buildTargets,
@@ -439,7 +440,7 @@ export default function Tapping({
   if (stage === "ready") {
     return (
       <section className="study-screen">
-        <div className="panel-card">
+        <div className="panel-card card">
           <h2>Block {block.blockNumber}</h2>
           <ul className="results-list">
             <li>Condition: {block.condition}</li>
@@ -513,13 +514,28 @@ export default function Tapping({
         className="tapping-hud"
         onClick={(event) => event.stopPropagation()}
       >
-        <p className="tapping-progress">
-          Target {currentTargetIndex + 1} of {TARGETS_PER_ROUND}, round{" "}
-          {currentRound} of 2
-        </p>
+        <div className="tapping-progress-wrap">
+          <div className="progress-bar-track" aria-hidden="true">
+            <div
+              className="progress-bar-fill"
+              style={{
+                width: `${Math.round(((trialIndex + 1) / TOTAL_TRIALS) * 100)}%`,
+              }}
+            />
+          </div>
+          <div className="tapping-progress-meta">
+            <p className="tapping-progress">
+              Target {currentTargetIndex + 1} of {TARGETS_PER_ROUND}, round{" "}
+              {currentRound} of 2
+            </p>
+            {block.pointerMethod === "head" ? (
+              <StatusChip label={diag.status} />
+            ) : null}
+          </div>
+        </div>
         <button
           type="button"
-          className="secondary-btn"
+          className="btn-secondary"
           onClick={onAbort}
         >
           Leave block

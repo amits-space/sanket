@@ -39,7 +39,7 @@ export default function Sus({ participantId, device, onComplete, onBack }) {
 
   return (
     <section className="study-screen">
-      <div className="panel-card sus-card">
+      <div className="panel-card card sus-card">
         <h2>Usability Questionnaire ({participantId} — {device})</h2>
         <p className="lead-text">
           Rate each statement from 1 (Strongly disagree) to 5 (Strongly agree).
