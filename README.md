@@ -35,9 +35,10 @@ npm run build
 ## Pointer, Tracker Controls, Dwell, Lighting & PWA
 
 - **Mouse-style arrow pointer**: The pointer is a white arrow with a black outline so it stays visible on both dark and light backgrounds. Its top-left tip is the exact click point.
-- **Details menu**: Status, camera picker, live head/pointer numbers, and gesture progress live inside an expandable **Details** menu. It starts collapsed on phones (tap **Details** to open and close it) and open on laptops, and remembers your choice.
+- **Details menu**: Status, read-only camera name, live head/pointer numbers, build hash, dwell diagnostics, and gesture progress live inside an expandable **Details** menu. It starts collapsed on phones (tap **Details** to open and close it) and open on laptops, and remembers your choice.
+- **Home Settings card**: The **Camera** picker, **Dwell click: on/off**, and **Mouth click: on/off** all live in one **Settings** card on the **Home** page. **Dwell click** is **on by default**, **Mouth click** is **off by default**, and your chosen **Camera** is remembered across reloads.
 - **Re-centring the pointer**: **Blink 3 times** deliberately within about 3 seconds to re-centre the arrow hands-free (`"Pointer re-centred"` appears for 2 seconds). Use **Gesture re-centre: on/off** to enable or disable it, or tap the **Center pointer** button as a backup.
-- **Dwell clicks**: On the Tracker screen, use **Dwell click: on/off** to enable or disable hands-free clicking (on by default). Hold the arrow tip still over a button for your configured dwell time (`700–1500 ms` from calibration, or `1000 ms` default). A circular progress ring fills around the arrow body and clicks the button when full. Moving away resets the ring, and moving at least `60 px` away re-arms the next click.
+- **Dwell clicks**: Use **Dwell click: on/off** in the Home page **Settings** card (on by default). Dwell selection works on the **Home** page, **Tracker** screen, and **Communication board** (plus head tapping blocks). Hold the arrow tip still over a button for your configured dwell time (`700–1500 ms` from calibration, or `1000 ms` default). A circular progress ring fills around the arrow body and clicks the button when full. Moving away resets the ring, and moving at least `60 px` away re-arms the next click.
 - **Lighting-aware mode**: Brightness is sampled about once per second. If mean luma drops below `70`, a low-light warning appears. Turning **Lighting mode: on** lowers `alpha` by `0.1` (floored at `0.08`) in dim light for steadier pointing without changing your saved calibration.
 - **Installing on Android and iOS**:
   - **Android Chrome**: Tap **Install Sanket** on the Home screen when prompted.
@@ -77,7 +78,7 @@ npm run build
 
 ## Mouth click
 
-- **Mouth click** is an optional click method that is **off by default**. To turn it on, open the **Details** menu on the Tracker screen and tap **Mouth click: off** so it reads **Mouth click: on** (stored in `localStorage` under `sanket.mouthClickEnabled`).
+- **Mouth click** is an optional click method that is **off by default**. To turn it on, tap **Mouth click: off** in the **Settings** card on the **Home** page so it reads **Mouth click: on** (stored in `localStorage` under `sanket.mouthClickEnabled`). Mouth click works on the **Home** page, **Tracker** screen, **Communication board**, and head tapping blocks.
 - **How to click**: Briefly open your mouth and close it (`150–800 ms`) while pointing the arrow tip over a button or target. Holding your mouth open longer than `800 ms` cancels the open without clicking.
 - **Limitations**: Mouth click is disabled in mouse mode and on setup/calibration/consent/SUS screens. Talking or yawning can still trigger accidental clicks if your mouth opens and closes within the `150–800 ms` window.
 

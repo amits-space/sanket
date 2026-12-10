@@ -106,3 +106,9 @@ Each dot is shown for `2500 ms`, and only samples between `1000 ms` and `2500 ms
 - **300 ms deduplication in Tapping (`shouldAcceptSelection`):** If a mouth click and a dwell click occur within `300 ms` of each other during a tapping block, only the first selection is recorded (`DESIGN CHOICE, to tune on a real device`).
 - **Trial record format preserved:** The study trial record already uses `pointerMethod: "head"` and does not have a separate sub-method field, so no new field was added for mouth-selected trials.
 - **Scope restrictions:** Mouth click defaults to off (`sanket.mouthClickEnabled`), is disabled whenever mouse mode (`M`) is active, and does not run on Calibration, Study setup, Consent, or SUS screens.
+
+## 18. Home page Settings card and single source of truth (`src/settings/homeSettings.js`)
+- **One place for the three controls:** Camera selector, **Dwell click: on/off**, and **Mouth click: on/off** all live in the **Settings** card on the Home page, backed by a single state source in `App.jsx`. `DetailsMenu` now shows only status, read-only camera name, live numbers, build hash, and dwell diagnostics.
+- **Storage keys and defaults:** `DWELL_KEY = "sanket.dwellEnabled"` (default `true`), `MOUTH_KEY = "sanket.mouthClickEnabled"` (default `false`), and `CAMERA_KEY = "sanket.cameraDeviceId"` (default `""`).
+- **Camera fallback rule (`pickCameraId`):** On `onCameraReady`, if a saved `deviceId` is still present in the video input list, switch to it once; if the saved camera is missing, fall back to the first available video camera.
+- **Dwell and mouth click on Home:** Both global detectors run on `"home"`, `"tracker"`, and `"board"` (and never in mouse mode or on `tapping`, `calibrate`, `study`, `consent`, `sus`, or `results`), and `App.jsx` resets detectors on every `screen` change so a dwell click never carries progress into the next screen.

@@ -80,3 +80,12 @@ Fill in each box by hand after deploying the HTTPS preview to Vercel.
 - [ ] In a head tapping block with the toggle on, one mouth click records one selection, and dwell does not record a second one for the same target — Result: _______________
 - [ ] The mouth click does not run in mouse mode — Result: _______________
 - [ ] The mouth click works on phone and laptop — Result: _______________
+
+## Home settings checks
+- [ ] Dwell is on by default on a fresh browser (clear site data first) — Result: _______________
+- [ ] A home button, for example "Quick demo", can be selected by dwell — Result: _______________
+- [ ] Turning dwell off stops dwell on every screen, and the ring stays hidden — Result: _______________
+- [ ] A mouth click on the home page clicks the home button under the tip; mouth click is off by default — Result: _______________
+- [ ] Choosing a different camera on the home page switches the camera, and reloading keeps that camera — Result: _______________
+- [ ] The Settings card fits at 390 px portrait and 844 px landscape without overlap — Result: _______________
+- [ ] The Details menu no longer has the three controls, and still opens and closes — Result: _______________
