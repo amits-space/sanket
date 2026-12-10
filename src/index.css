@@ -1177,3 +1177,63 @@ input:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
+
+@keyframes screenFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .home-screen,
+  .tracker-screen,
+  .calibrate-screen,
+  .study-screen,
+  .results-screen,
+  .board-screen {
+    animation: screenFadeIn 200ms ease-out;
+  }
+
+  button,
+  select,
+  input,
+  .board-tile,
+  .switch-track,
+  .switch-knob,
+  .details-chevron {
+    transition:
+      background-color 150ms ease,
+      border-color 150ms ease,
+      color 150ms ease,
+      filter 150ms ease,
+      transform 150ms ease,
+      outline-color 150ms ease;
+  }
+
+  .dwell-ring-progress {
+    transition: stroke-dashoffset 100ms linear;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-screen,
+  .tracker-screen,
+  .calibrate-screen,
+  .study-screen,
+  .results-screen,
+  .board-screen,
+  button,
+  select,
+  input,
+  .board-tile,
+  .switch-track,
+  .switch-knob,
+  .details-chevron,
+  .dwell-ring-progress {
+    animation: none;
+    transition: none;
+  }
+}
