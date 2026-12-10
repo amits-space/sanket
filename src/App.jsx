@@ -3,6 +3,7 @@ import DebugPanel from "./components/DebugPanel.jsx";
 import DwellRing, { DWELL_RING_OFFSET } from "./components/DwellRing.jsx";
 import LightingWarning from "./components/LightingWarning.jsx";
 import Pointer from "./components/Pointer.jsx";
+import Board from "./screens/Board.jsx";
 import Calibrate from "./screens/Calibrate.jsx";
 import Demo from "./screens/Demo.jsx";
 import Results from "./screens/Results.jsx";
@@ -206,11 +207,15 @@ export default function App() {
 
   useEffect(() => {
     screenRef.current = screen;
-    if (screen !== "tracker") {
+    if (screen !== "tracker" && screen !== "board") {
       dwellDetectorRef.current.reset();
       gestureDetectorRef.current.reset();
       setGestureStep(0);
-      setDwellUi((prev) => (prev.progress === 0 ? prev : { ...prev, progress: 0 }));
+      setDwellUi((prev) =>
+        prev.progress === 0
+          ? prev
+          : { ...prev, progress: 0, distance: null, maxDrift: null }
+      );
     }
   }, [screen]);
 
@@ -317,7 +322,10 @@ export default function App() {
 
       let dwellFilling = false;
 
-      if (screenRef.current === "tracker" && dwellEnabledRef.current) {
+      if (
+        (screenRef.current === "tracker" || screenRef.current === "board") &&
+        dwellEnabledRef.current
+      ) {
         if (sample.confidence > 0) {
           const dwellResult = dwellDetectorRef.current.update(
             { x: sample.x, y: sample.y },
@@ -632,7 +640,7 @@ export default function App() {
         x={dwellUi.x}
         y={dwellUi.y}
         visible={
-          screen === "tracker" &&
+          (screen === "tracker" || screen === "board") &&
           dwellEnabled &&
           debug.status === "Face detected"
         }
@@ -835,6 +843,13 @@ export default function App() {
             applyParticipantSettings(participantId);
             setScreen("home");
           }}
+        />
+      ) : null}
+
+      {screen === "board" ? (
+        <Board
+          mouseMode={false}
+          onBack={() => setScreen("home")}
         />
       ) : null}
 
