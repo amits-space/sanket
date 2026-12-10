@@ -1,3 +1,5 @@
+import StatusChip from "./StatusChip.jsx";
+
 /* global __APP_VERSION__ */
 
 // Renders an expandable Details menu containing tracking status, read-only camera name, numbers, and diagnostics.
@@ -31,7 +33,7 @@ export default function DetailsMenu({
     typeof __APP_VERSION__ !== "undefined" ? __APP_VERSION__ : "unknown";
 
   return (
-    <aside className={open ? "details-menu open" : "details-menu"}>
+    <aside className={open ? "details-menu card open" : "details-menu card"}>
       <button
         type="button"
         className="details-toggle"
@@ -50,7 +52,10 @@ export default function DetailsMenu({
 
       {open ? (
         <div id="details-menu-body" className="details-body">
-          <p>Status: {status}</p>
+          <div className="details-status-row">
+            <span className="camera-label">Status</span>
+            <StatusChip label={status} />
+          </div>
 
           <div className="camera-row">
             <span className="camera-label">Camera</span>

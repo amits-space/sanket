@@ -4,6 +4,7 @@ import DwellRing, { DWELL_RING_OFFSET } from "./components/DwellRing.jsx";
 import LightingWarning from "./components/LightingWarning.jsx";
 import NavIcon from "./components/NavIcon.jsx";
 import Pointer from "./components/Pointer.jsx";
+import StatusChip from "./components/StatusChip.jsx";
 import Board from "./screens/Board.jsx";
 import Calibrate from "./screens/Calibrate.jsx";
 import Demo from "./screens/Demo.jsx";
@@ -997,37 +998,38 @@ export default function App() {
           <div className="tracker-top">
             <div className="tracker-header">
               <h1>Sanket</h1>
-              <span className="settings-badge">
-                {isPersonalized
-                  ? `Settings: personalized (${participantId})`
-                  : "Settings: default"}
-              </span>
+              <StatusChip label={debug.status} />
             </div>
+            <p className="settings-summary">
+              {isPersonalized
+                ? `Personalized (${participantId})`
+                : "Default settings"}
+            </p>
             <div className="tracker-controls">
               <button
                 type="button"
-                className="center-button"
+                className="btn-secondary"
                 onClick={handleCenterPointer}
               >
                 Center pointer
               </button>
               <button
                 type="button"
-                className="secondary-btn"
+                className="btn-secondary"
                 onClick={handleToggleLightingMode}
               >
                 Lighting mode: {lightingMode}
               </button>
               <button
                 type="button"
-                className="secondary-btn"
+                className="btn-secondary"
                 onClick={handleToggleGesture}
               >
                 Gesture re-centre: {gestureEnabled ? "on" : "off"}
               </button>
               <button
                 type="button"
-                className="secondary-btn"
+                className="btn-secondary"
                 onClick={() => setScreen("home")}
               >
                 Back
@@ -1042,11 +1044,6 @@ export default function App() {
               condition={lightingCondition}
               lightingMode={lightingMode}
             />
-            {!error && !mouseMode && debug.status === "No face detected" ? (
-              <p className="status-banner tracker-status-banner">
-                No face detected
-              </p>
-            ) : null}
           </div>
           <DebugPanel
             open={detailsOpen}

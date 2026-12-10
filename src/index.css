@@ -437,6 +437,12 @@ body.phone .tracker-screen.narrow .tracker-controls {
   font-size: calc(var(--text-large) * var(--ui-scale, 1));
 }
 
+.settings-summary {
+  margin: 0;
+  font-size: calc(var(--text-body) * var(--ui-scale, 1));
+  color: var(--text-muted);
+}
+
 .settings-badge {
   padding: var(--space-1) var(--space-3);
   font-size: calc(var(--text-body) * var(--ui-scale, 1));
@@ -513,9 +519,18 @@ body.phone .tracker-screen.narrow .tracker-controls {
   background: var(--surface);
   border: 1px solid var(--warning);
   border-radius: var(--radius-sm);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
   font-size: calc(var(--text-body) * var(--ui-scale, 1));
   line-height: 1.4;
   color: var(--text);
+}
+
+.lighting-warning-icon {
+  color: var(--warning);
+  flex-shrink: 0;
+  margin-top: 2px;
 }
 
 .lighting-warning p {
@@ -589,6 +604,7 @@ body.phone .camera-preview {
   width: calc(24px * var(--pointer-scale, 1));
   height: calc(32px * var(--pointer-scale, 1));
   transform: none;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.55));
   pointer-events: none;
   z-index: 5;
 }
@@ -649,8 +665,20 @@ body.phone .details-menu {
   transform: rotate(180deg);
 }
 
+.details-menu.card {
+  padding: 0;
+}
+
+.details-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
 .details-body {
-  padding: var(--space-3) var(--space-4) var(--space-4);
+  padding: var(--space-4);
   border-top: 1px solid var(--border);
 }
 
