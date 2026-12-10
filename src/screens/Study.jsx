@@ -18,6 +18,8 @@ export default function Study({
   participantId: initialParticipantId,
   deviceProfile,
   lightingConditionRef,
+  mouthClickEnabled = false,
+  mouseMode = false,
   registerSampleListener,
   applySettings,
   onSetHidePointer,
@@ -232,6 +234,8 @@ export default function Study({
         block={nextBlock}
         savedCalibration={savedCalibration}
         lightingConditionRef={lightingConditionRef}
+        mouthClickEnabled={mouthClickEnabled}
+        mouseMode={mouseMode}
         registerSampleListener={registerSampleListener}
         applySettings={applySettings}
         onSetHidePointer={onSetHidePointer}

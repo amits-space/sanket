@@ -49,6 +49,19 @@ export function createDwellDetector({
     }
   }
 
+  // Marks an external click (such as mouth click) so dwell must re-arm before firing again.
+  function markClickAt(point) {
+    if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) {
+      return;
+    }
+    fired = true;
+    lastClick = { x: point.x, y: point.y };
+    armed = false;
+    anchor = null;
+    lastProgress = 0;
+    maxDrift = 0;
+  }
+
   // Returns the pixel distance between the given point and the current dwell anchor, or null.
   function getAnchorDistance(point) {
     if (
@@ -141,6 +154,7 @@ export function createDwellDetector({
     reset,
     setDwellMs,
     setConfig,
+    markClickAt,
     getAnchorDistance,
     getMaxDrift,
   };

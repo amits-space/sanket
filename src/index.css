@@ -423,6 +423,11 @@ body.phone .details-body {
   font-variant-numeric: tabular-nums;
 }
 
+.details-action-btn {
+  width: 100%;
+  margin-top: 8px;
+}
+
 .camera-row {
   margin: 6px 0 8px;
   font-size: 16px;

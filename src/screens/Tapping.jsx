@@ -11,6 +11,11 @@ import { getDefaultSettingsFor } from "../settings/defaults.js";
 import { dwellGraceMs, dwellRadiusPx } from "../settings/deviceProfile.js";
 import { createDwellDetector } from "../tracking/dwellDetector.js";
 import { adjustSettingsForLighting } from "../tracking/lighting.js";
+import {
+  createMouthClickDetector,
+  SELECTION_DEDUP_MS,
+  shouldAcceptSelection,
+} from "../tracking/mouthClick.js";
 
 const TOTAL_TRIALS = 18;
 const TARGETS_PER_ROUND = 9;
@@ -23,6 +28,8 @@ export default function Tapping({
   block,
   savedCalibration,
   lightingConditionRef,
+  mouthClickEnabled = false,
+  mouseMode = false,
   registerSampleListener,
   applySettings,
   onSetHidePointer,
@@ -46,6 +53,7 @@ export default function Tapping({
     status: "Starting...",
     anchorDistance: null,
     maxDrift: null,
+    mouthOpen: false,
   });
   const [faceDetected, setFaceDetected] = useState(true);
   const [viewport, setViewport] = useState(() => ({
@@ -204,6 +212,8 @@ export default function Tapping({
     onSetHidePointer,
     onTappingActiveChange,
     lightingConditionRef,
+    mouthClickEnabled,
+    mouseMode,
   };
 
   // Connects head-pointer dwell selection and dynamic lighting adjustment while a head block runs.
@@ -246,11 +256,13 @@ export default function Tapping({
       graceMs: dwellGraceMs(activeProfile),
     });
     dwellDetectorRef.current = detector;
+    const mouthDetector = createMouthClickDetector();
 
     let lastDwellUi = 0;
     let lastProgress = 0;
     let lastDiagUpdate = 0;
     let lastBrightness = null;
+    let lastSelectionTime = null;
     const frameTimes = [];
     let lastAppliedCondition = lightingConditionRef.current;
 
@@ -292,6 +304,7 @@ export default function Tapping({
 
       if (sample.confidence <= 0) {
         detector.reset();
+        mouthDetector.reset();
         setFaceDetected(false);
         if (lastProgress > 0) {
           lastProgress = 0;
@@ -310,12 +323,20 @@ export default function Tapping({
             status: "No face detected",
             anchorDistance: null,
             maxDrift: null,
+            mouthOpen: false,
           });
         }
         return;
       }
 
       setFaceDetected(true);
+      const useMouth =
+        Boolean(latestRef.current.mouthClickEnabled) &&
+        !latestRef.current.mouseMode;
+      const mouthResult = useMouth
+        ? mouthDetector.update(sample, sample.timestamp)
+        : { clicked: false, open: false, openMs: 0 };
+
       const dwellResult = detector.update(
         { x: sample.x, y: sample.y },
         sample.timestamp
@@ -339,14 +360,42 @@ export default function Tapping({
           status: "Face detected",
           anchorDistance,
           maxDrift,
+          mouthOpen: mouthResult.open,
         });
       }
 
-      if (dwellResult.clicked) {
+      if (
+        mouthResult.clicked &&
+        shouldAcceptSelection(
+          lastSelectionTime,
+          sample.timestamp,
+          SELECTION_DEDUP_MS
+        )
+      ) {
+        lastSelectionTime = sample.timestamp;
+        detector.markClickAt({ x: mouthResult.x, y: mouthResult.y });
         lastDwellUi = sample.timestamp;
         lastProgress = 0;
         setDwellUi({ progress: 0, x: sample.x, y: sample.y });
-        recordSelection(dwellResult.x, dwellResult.y, sample.timestamp);
+        recordSelection(mouthResult.x, mouthResult.y, sample.timestamp);
+        return;
+      }
+
+      if (dwellResult.clicked) {
+        if (
+          shouldAcceptSelection(
+            lastSelectionTime,
+            sample.timestamp,
+            SELECTION_DEDUP_MS
+          )
+        ) {
+          lastSelectionTime = sample.timestamp;
+          mouthDetector.reset();
+          lastDwellUi = sample.timestamp;
+          lastProgress = 0;
+          setDwellUi({ progress: 0, x: sample.x, y: sample.y });
+          recordSelection(dwellResult.x, dwellResult.y, sample.timestamp);
+        }
       } else if (
         sample.timestamp - lastDwellUi >= 100 ||
         (dwellResult.progress === 0 && lastProgress > 0)
@@ -520,6 +569,8 @@ export default function Tapping({
               viewportWidth={viewport.width}
               viewportHeight={viewport.height}
               deviceKind={activeProfile.kind}
+              mouthClickEnabled={mouthClickEnabled && !mouseMode}
+              mouthOpen={diag.mouthOpen}
             />
           </div>
         </>

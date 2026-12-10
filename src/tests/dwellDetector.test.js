@@ -224,4 +224,37 @@ describe("createDwellDetector", () => {
     detector.update({ x: 160, y: 100 }, 300);
     expect(detector.getMaxDrift()).toBeCloseTo(60);
   });
+
+  it("requires rearmDistance after markClickAt before a new dwell can start", () => {
+    const detector = createDwellDetector({
+      radius: 40,
+      dwellMs: 1000,
+      rearmDistance: 60,
+    });
+
+    detector.update({ x: 100, y: 100 }, 0);
+    // Partial dwell at t = 500 -> progress 0.5
+    expect(detector.update({ x: 100, y: 100 }, 500).progress).toBeCloseTo(0.5);
+
+    // External click at (100, 100) disarms dwell
+    detector.markClickAt({ x: 100, y: 100 });
+
+    // Staying within < 60 px remains disarmed -> progress 0
+    expect(detector.update({ x: 120, y: 100 }, 2000)).toEqual({
+      progress: 0,
+      clicked: false,
+    });
+
+    // Moving >= 60 px away re-arms at t = 3000, then clicks at t = 4000
+    expect(detector.update({ x: 165, y: 100 }, 3000)).toEqual({
+      progress: 0,
+      clicked: false,
+    });
+    expect(detector.update({ x: 165, y: 100 }, 4000)).toEqual({
+      progress: 1,
+      clicked: true,
+      x: 165,
+      y: 100,
+    });
+  });
 });

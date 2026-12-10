@@ -26,6 +26,9 @@ export default function DetailsMenu({
   viewportWidth = 0,
   viewportHeight = 0,
   deviceKind = "laptop",
+  mouthClickEnabled = false,
+  onToggleMouthClick,
+  mouthOpen = false,
 }) {
   const confidencePercent = Math.round(confidence * 100);
   const buildVersion =
@@ -92,6 +95,19 @@ export default function DetailsMenu({
           <p>Dwell: {dwellMs ? `${Math.round(dwellMs)} ms` : "--"}</p>
           <p>FPS: {fps}</p>
           {gestureStep > 0 ? <p>Gesture: {gestureStep} of 3</p> : null}
+          {mouthClickEnabled ? (
+            <p>Mouth: {mouthOpen ? "open" : "closed"}</p>
+          ) : null}
+
+          {onToggleMouthClick ? (
+            <button
+              type="button"
+              className="secondary-btn details-action-btn"
+              onClick={onToggleMouthClick}
+            >
+              Mouth click: {mouthClickEnabled ? "on" : "off"}
+            </button>
+          ) : null}
 
           {showDwellDiagnostics ? (
             <>

@@ -29,12 +29,14 @@ import {
   adjustSettingsForLighting,
   getLightingCondition,
 } from "./tracking/lighting.js";
+import { createMouthClickDetector } from "./tracking/mouthClick.js";
 import { createMouseSource } from "./tracking/mouseSource.js";
 import { createPointerStream } from "./tracking/pointerStream.js";
 
 const DWELL_ENABLED_KEY = "sanket.dwellEnabled";
 const LIGHTING_MODE_KEY = "sanket.lightingMode";
 const GESTURE_ENABLED_KEY = "sanket.gestureEnabled";
+const MOUTH_CLICK_KEY = "sanket.mouthClickEnabled";
 
 // Reads the saved dwell-click toggle from localStorage, defaulting to true.
 function loadDwellEnabled() {
@@ -69,6 +71,16 @@ function loadGestureEnabled() {
     return raw !== "false";
   } catch {
     return true;
+  }
+}
+
+// Reads the saved mouth-click toggle from localStorage, defaulting to false.
+function loadMouthClickEnabled() {
+  try {
+    const raw = window.localStorage.getItem(MOUTH_CLICK_KEY);
+    return raw === "true";
+  } catch {
+    return false;
   }
 }
 
@@ -123,6 +135,7 @@ export default function App() {
   );
   const gestureDetectorRef = useRef(createCenterGestureDetector());
   const gestureTimerRef = useRef(null);
+  const mouthDetectorRef = useRef(createMouthClickDetector());
 
   const [screen, setScreen] = useState("home");
   const screenRef = useRef("home");
@@ -143,6 +156,9 @@ export default function App() {
   const [dwellMs, setDwellMs] = useState(initialSettings.dwellMs);
   const [gestureEnabled, setGestureEnabled] = useState(loadGestureEnabled);
   const gestureEnabledRef = useRef(gestureEnabled);
+  const [mouthClickEnabled, setMouthClickEnabled] = useState(loadMouthClickEnabled);
+  const mouthClickEnabledRef = useRef(mouthClickEnabled);
+  const [mouthOpen, setMouthOpen] = useState(false);
   const [gestureStep, setGestureStep] = useState(0);
   const [gestureMessage, setGestureMessage] = useState("");
   const [lightingMode, setLightingMode] = useState(loadLightingMode);
@@ -214,6 +230,8 @@ export default function App() {
     if (screen !== "tracker" && screen !== "board") {
       dwellDetectorRef.current.reset();
       gestureDetectorRef.current.reset();
+      mouthDetectorRef.current.reset();
+      setMouthOpen(false);
       setGestureStep(0);
       setDwellUi((prev) =>
         prev.progress === 0
@@ -228,6 +246,8 @@ export default function App() {
     if (mouseMode) {
       dwellDetectorRef.current.reset();
       gestureDetectorRef.current.reset();
+      mouthDetectorRef.current.reset();
+      setMouthOpen(false);
       setGestureStep(0);
       setDwellUi((prev) =>
         prev.progress === 0
@@ -290,6 +310,14 @@ export default function App() {
       setGestureStep(0);
     }
   }, [gestureEnabled]);
+
+  useEffect(() => {
+    mouthClickEnabledRef.current = mouthClickEnabled;
+    if (!mouthClickEnabled) {
+      mouthDetectorRef.current.reset();
+      setMouthOpen(false);
+    }
+  }, [mouthClickEnabled]);
 
   useEffect(() => {
     // Listens for the browser install prompt and standalone installation events.
@@ -357,6 +385,7 @@ export default function App() {
     let lastDwellUpdate = 0;
     let lastReportedProgress = 0;
     let lastGestureStep = 0;
+    let lastMouthOpen = false;
 
     // Moves the dot on every frame, updates dwell state, notifies listeners, and refreshes debug numbers.
     function onFrame(sample) {
@@ -377,11 +406,45 @@ export default function App() {
       }
 
       let dwellFilling = false;
+      let mouthClickedThisFrame = false;
+
+      if (
+        (screenRef.current === "tracker" || screenRef.current === "board") &&
+        mouthClickEnabledRef.current &&
+        !mouseModeRef.current
+      ) {
+        const mouthResult = mouthDetectorRef.current.update(
+          sample,
+          sample.timestamp
+        );
+        if (mouthResult.open !== lastMouthOpen) {
+          lastMouthOpen = mouthResult.open;
+          setMouthOpen(mouthResult.open);
+        }
+        if (mouthResult.clicked) {
+          mouthClickedThisFrame = true;
+          triggerDwellClick(mouthResult.x, mouthResult.y);
+          dwellDetectorRef.current.markClickAt({
+            x: mouthResult.x,
+            y: mouthResult.y,
+          });
+          lastDwellUpdate = sample.timestamp;
+          lastReportedProgress = 0;
+          setDwellUi({
+            progress: 0,
+            x: sample.x,
+            y: sample.y,
+            distance: null,
+            maxDrift: null,
+          });
+        }
+      }
 
       if (
         (screenRef.current === "tracker" || screenRef.current === "board") &&
         dwellEnabledRef.current &&
-        !mouseModeRef.current
+        !mouseModeRef.current &&
+        !mouthClickedThisFrame
       ) {
         if (sample.confidence > 0) {
           const dwellResult = dwellDetectorRef.current.update(
@@ -391,6 +454,11 @@ export default function App() {
           dwellFilling = dwellResult.progress > 0 && !dwellResult.clicked;
           if (dwellResult.clicked) {
             triggerDwellClick(dwellResult.x, dwellResult.y);
+            mouthDetectorRef.current.reset();
+            if (lastMouthOpen) {
+              lastMouthOpen = false;
+              setMouthOpen(false);
+            }
             lastDwellUpdate = sample.timestamp;
             lastReportedProgress = 0;
             setDwellUi({
@@ -579,6 +647,19 @@ export default function App() {
       const next = !prev;
       try {
         window.localStorage.setItem(GESTURE_ENABLED_KEY, String(next));
+      } catch {
+        // Ignore storage errors.
+      }
+      return next;
+    });
+  };
+
+  // Toggles the optional mouth-open click detector on or off and saves the choice in localStorage.
+  const handleToggleMouthClick = () => {
+    setMouthClickEnabled((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(MOUTH_CLICK_KEY, String(next));
       } catch {
         // Ignore storage errors.
       }
@@ -915,6 +996,9 @@ export default function App() {
             viewportWidth={viewport.width}
             viewportHeight={viewport.height}
             deviceKind={deviceProfile.kind}
+            mouthClickEnabled={mouthClickEnabled && !mouseMode}
+            onToggleMouthClick={!mouseMode ? handleToggleMouthClick : undefined}
+            mouthOpen={mouthOpen}
           />
         </section>
       ) : null}
@@ -964,6 +1048,8 @@ export default function App() {
           participantId={participantId}
           deviceProfile={deviceProfile}
           lightingConditionRef={lightingConditionRef}
+          mouthClickEnabled={mouthClickEnabled}
+          mouseMode={mouseMode}
           registerSampleListener={registerSampleListener}
           applySettings={applyRawSettings}
           onSetHidePointer={setHideHeadPointer}
