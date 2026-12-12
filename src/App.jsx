@@ -28,6 +28,12 @@ import {
 } from "./settings/homeSettings.js";
 import { getDefaultMenuOpen, readMenuOpen, writeMenuOpen } from "./settings/menuState.js";
 import { loadSettings } from "./settings/settingsStore.js";
+import {
+  readSavedTheme,
+  resolveInitialTheme,
+  toggleThemeValue,
+  writeTheme,
+} from "./settings/theme.js";
 import { getInstallHint } from "./pwa/installHint.js";
 import {
   loadParticipantCode,
@@ -170,6 +176,9 @@ export default function App() {
   const [detailsOpen, setDetailsOpen] = useState(() =>
     readMenuOpen(window.localStorage, device) ?? getDefaultMenuOpen(device)
   );
+  const [theme, setTheme] = useState(() =>
+    resolveInitialTheme({ storage: window.localStorage, win: window })
+  );
   const [error, setError] = useState("");
   const [cameraName, setCameraName] = useState("Front camera");
   const [cameras, setCameras] = useState([]);
@@ -184,6 +193,33 @@ export default function App() {
     fps: 0,
     status: "Starting camera...",
   });
+
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) {
+      themeMeta.setAttribute(
+        "content",
+        theme === "light" ? "#ffffff" : "#000000"
+      );
+    }
+  }, [theme]);
+
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") {
+      return undefined;
+    }
+    const media = window.matchMedia("(prefers-color-scheme: light)");
+    // Follows system colour scheme changes when the user has not saved a theme choice.
+    const handleSystemThemeChange = (event) => {
+      if (readSavedTheme(window.localStorage) !== null) {
+        return;
+      }
+      setTheme(event.matches ? "light" : "dark");
+    };
+    media.addEventListener("change", handleSystemThemeChange);
+    return () => media.removeEventListener("change", handleSystemThemeChange);
+  }, []);
 
   useEffect(() => {
     // Applies device body class and CSS scale variables and updates profile on resize.
@@ -680,6 +716,15 @@ export default function App() {
     });
   };
 
+  // Toggles between dark and light themes and persists the choice in localStorage.
+  const handleToggleTheme = () => {
+    setTheme((prev) => {
+      const next = toggleThemeValue(prev);
+      writeTheme(next, window.localStorage);
+      return next;
+    });
+  };
+
   // Toggles lighting-aware smoothing on or off and saves the choice in localStorage.
   const handleToggleLightingMode = () => {
     setLightingMode((prev) => {
@@ -823,6 +868,49 @@ export default function App() {
 
       {screen === "home" ? (
         <section className="home-screen">
+          <div className="home-top-bar">
+            <button
+              type="button"
+              className="btn-secondary theme-toggle"
+              aria-pressed={theme === "light"}
+              aria-label={
+                theme === "light"
+                  ? "Theme: Light. Switch to Dark theme"
+                  : "Theme: Dark. Switch to Light theme"
+              }
+              onClick={handleToggleTheme}
+            >
+              <svg
+                className="btn-icon"
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                {theme === "light" ? (
+                  <>
+                    <circle cx="12" cy="12" r="4" />
+                    <line x1="12" y1="2" x2="12" y2="5" />
+                    <line x1="12" y1="19" x2="12" y2="22" />
+                    <line x1="4.93" y1="4.93" x2="7.05" y2="7.05" />
+                    <line x1="16.95" y1="16.95" x2="19.07" y2="19.07" />
+                    <line x1="2" y1="12" x2="5" y2="12" />
+                    <line x1="19" y1="12" x2="22" y2="12" />
+                    <line x1="4.93" y1="19.07" x2="7.05" y2="16.95" />
+                    <line x1="16.95" y1="7.05" x2="19.07" y2="4.93" />
+                  </>
+                ) : (
+                  <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z" />
+                )}
+              </svg>
+              <span>{theme === "light" ? "Light" : "Dark"}</span>
+            </button>
+          </div>
           <header className="home-header">
             <h1 className="home-title">Sanket</h1>
             <p className="lead-text">

@@ -32,7 +32,7 @@ const DwellRing = forwardRef(function DwellRing(
           cy="24"
           r={RING_RADIUS}
           fill="none"
-          stroke="rgba(56, 189, 248, 0.24)"
+          stroke="var(--dwell-track)"
           strokeWidth="4"
         />
         <circle
@@ -41,7 +41,7 @@ const DwellRing = forwardRef(function DwellRing(
           cy="24"
           r={RING_RADIUS}
           fill="none"
-          stroke="var(--accent)"
+          stroke="var(--dwell)"
           strokeWidth="4"
           strokeLinecap="round"
           strokeDasharray={RING_CIRCUMFERENCE}

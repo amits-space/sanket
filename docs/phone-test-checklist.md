@@ -96,3 +96,5 @@ Fill in each box by hand after deploying the HTTPS preview to Vercel.
 - [ ] Home grid, Settings switches, and Tracker top controls fit at 390 px wide without overlapping the arrow or camera preview — Result: _______________
 - [ ] Tapping block shows the thin accent progress bar above the count and gives zero hit/miss feedback during a block — Result: _______________
 - [ ] With system Reduce Motion enabled, screen fade-in and button/ring transitions turn off — Result: _______________
+- [ ] Theme toggle ("Dark" / "Light") switches theme cleanly, persists across reload under `sanket.theme`, and follows device `prefers-color-scheme` when site data is cleared — Result: _______________
+- [ ] All screens (Home, Tracker, Calibrate, Demo, Board, Study/Tapping, Results), cursor, and dwell ring remain legible in both Dark and Light themes — Result: _______________
